@@ -4,7 +4,8 @@
 
 ### Features
 
-- add `trigger` command palette action for the highlighted resource to cronjobs view
+- add `trigger` command palette action to cronjobs view
+- rollback deployment to the selected replicaset revision
 
 ### Bug Fixes
 

@@ -125,7 +125,7 @@ pub fn new_drain_node_dialog(app_data: &SharedAppData, name: &str, position: Opt
     .with_highlighted_position(position)
 }
 
-/// Confirms a rollback using the captured ReplicaSet, even if the table refreshes.
+/// Confirms a rollback using the captured `ReplicaSet`, even if the table refreshes.
 pub fn new_rollback_dialog(app_data: &SharedAppData, position: Option<Position>, resource: ResourceRef) -> Dialog {
     let colors = &app_data.borrow().theme.colors.modal;
     let name = resource.name.as_deref().unwrap_or_default();
