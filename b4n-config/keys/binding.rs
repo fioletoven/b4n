@@ -22,7 +22,7 @@ pub enum KeyCommandError {
 }
 
 /// List of all harmful commands that should be ignored in read-only mode.
-pub const HARMFUL_COMMANDS: [KeyCommand; 12] = [
+pub const HARMFUL_COMMANDS: [KeyCommand; 13] = [
     KeyCommand::ContainerAttach,
     KeyCommand::ContainerInject,
     KeyCommand::CronJobTrigger,
@@ -30,6 +30,7 @@ pub const HARMFUL_COMMANDS: [KeyCommand; 12] = [
     KeyCommand::NodeDrain,
     KeyCommand::NodeUncordon,
     KeyCommand::PodsSanitize,
+    KeyCommand::ReplicaSetRollback,
     KeyCommand::ShellOpen,
     KeyCommand::TransferFrom,
     KeyCommand::TransferTo,
@@ -93,6 +94,7 @@ define_key_commands! {
         PortForwardsOpen => "port-forwards.open" @ "Ctrl+F",
         PreviousLogsOpen => "previous-logs.open" @ "P",
         ReadOnlyToggle => "read-only.toggle" @ "Shift+Alt+R",
+        ReplicaSetRollback => "replicaset.rollback" @ "Ctrl+L",
         SearchOpen => "search.open" @ "/", "Shift+/",
         SearchReset => "search.reset" @ "Esc",
         SelectorLeft => "selector.left" @ "Left",

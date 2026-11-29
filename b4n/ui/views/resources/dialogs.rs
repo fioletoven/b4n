@@ -125,6 +125,27 @@ pub fn new_drain_node_dialog(app_data: &SharedAppData, name: &str, position: Opt
     .with_highlighted_position(position)
 }
 
+/// Confirms a rollback using the captured ReplicaSet, even if the table refreshes.
+pub fn new_rollback_dialog(app_data: &SharedAppData, position: Option<Position>, resource: ResourceRef) -> Dialog {
+    let colors = &app_data.borrow().theme.colors.modal;
+    let name = resource.name.as_deref().unwrap_or_default();
+    let namespace = resource.namespace.as_str();
+
+    Dialog::new(
+        format!("Roll back to ReplicaSet '{name}' in namespace '{namespace}'?"),
+        vec![
+            Button::new(
+                "Roll back",
+                ResponseEvent::RollbackDeployment(resource),
+                colors.btn_delete.clone(),
+            ),
+            Button::new("Cancel", ResponseEvent::Cancelled, colors.btn_cancel.clone()),
+        ],
+    )
+    .with_colors(colors.text)
+    .with_highlighted_position(position)
+}
+
 /// Creates a dialog asking the user whether to create a job from the highlighted cronjob.
 pub fn new_trigger_cronjob_dialog(app_data: &SharedAppData, position: Option<Position>, resource: &str) -> Dialog {
     let colors = &app_data.borrow().theme.colors.modal;

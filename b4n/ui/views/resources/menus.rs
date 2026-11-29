@@ -124,6 +124,10 @@ pub fn build_mouse_menu_actions(table: &ResourcesTable, is_read_only: bool) -> A
             }
         }
 
+        if !is_read_only && table.is_replica_sets() {
+            builder.add_menu_action(ActionItem::menu(19, '󱞭', "rollback", "rollback"));
+        }
+
         if is_containers || is_pods {
             builder = builder
                 .with_menu_action(ActionItem::menu(3, '', "logs", "show_logs"))
@@ -249,6 +253,15 @@ pub fn build_resources_actions(app_data: &SharedAppData, table: &ResourcesTable)
 
     if is_highlighted {
         builder = add_resource_actions(builder, table, is_containers, is_read_only);
+
+        if !is_read_only && table.is_replica_sets() {
+            builder.add_action(
+                ActionItem::action("rollback", "rollback")
+                    .with_description("restores owning deployment")
+                    .with_aliases(["undo", "restore"]),
+                Some(KeyCommand::ReplicaSetRollback),
+            );
+        }
 
         if !is_read_only && table.is_cron_jobs() {
             builder.add_action(

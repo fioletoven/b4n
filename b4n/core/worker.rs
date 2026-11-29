@@ -15,8 +15,9 @@ use b4n_kube::{
 use b4n_tasks::commands::{
     Command, CordonNodeCommand, CreateJobCommand, CreateNodeShellCommand, DeleteResourcesCommand, DeleteResourcesOptions,
     DrainNodeCommand, EphemeralContainerConfig, GetNewResourceYamlCommand, GetResourceYamlCommand, InjectContainerCommand,
-    InstallMissingResourcesCommand, ListResourcePortsCommand, RunPluginCommand, SaveConfigurationCommand, SaveContentCommand,
-    SetNewResourceYamlCommand, SetNewResourceYamlOptions, SetResourceYamlCommand, SetResourceYamlOptions, TransferFileCommand,
+    InstallMissingResourcesCommand, ListResourcePortsCommand, RollbackDeploymentCommand, RunPluginCommand,
+    SaveConfigurationCommand, SaveContentCommand, SetNewResourceYamlCommand, SetNewResourceYamlOptions, SetResourceYamlCommand,
+    SetResourceYamlOptions, TransferFileCommand,
 };
 use b4n_tasks::{BgExecutor, TaskResult};
 use b4n_tasks::{BgHighlighter, HighlightRequest, PortForwarder};
@@ -588,6 +589,14 @@ impl BgWorker {
         if let Some(client) = &self.client {
             let command = CreateJobCommand::new(client.get_client(), resource, self.footer_tx.clone());
             self.executor.run_task(Command::CreateJob(Box::new(command)));
+        }
+    }
+
+    /// Sends a command to rollback a Deployment to the background executor.
+    pub fn rollback_deployment(&mut self, resource: ResourceRef) {
+        if let Some(client) = &self.client {
+            let command = RollbackDeploymentCommand::new(client.get_client(), resource, self.footer_tx.clone());
+            self.executor.run_task(Command::RollbackDeployment(Box::new(command)));
         }
     }
 

@@ -18,6 +18,7 @@ pub use self::list_themes::ListThemesCommand;
 pub use self::new_kubernetes_client::{
     KubernetesClientError, KubernetesClientInfo, KubernetesClientResult, NewKubernetesClientCommand,
 };
+pub use self::rollback_deployment::RollbackDeploymentCommand;
 pub use self::run_plugin::{RunPluginCommand, RunPluginError, RunPluginOutput};
 pub use self::save_configuration::SaveConfigurationCommand;
 pub use self::save_content::SaveContentCommand;
@@ -38,6 +39,7 @@ mod list_contexts;
 mod list_resource_ports;
 mod list_themes;
 mod new_kubernetes_client;
+mod rollback_deployment;
 mod run_plugin;
 mod save_configuration;
 mod save_content;
@@ -67,6 +69,7 @@ pub enum Command {
     DrainNode(Box<DrainNodeCommand>),
     TransferFile(Box<TransferFileCommand>),
     CreateJob(Box<CreateJobCommand>),
+    RollbackDeployment(Box<RollbackDeploymentCommand>),
 }
 
 impl Command {
