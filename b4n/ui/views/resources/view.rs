@@ -212,6 +212,16 @@ impl ResourcesView {
         }
     }
 
+    fn ask_rollback_deployment(&mut self, position: Option<Position>) {
+        if !self.app_data.borrow().read_only
+            && self.table.is_replica_sets()
+            && let Some(resource) = self.table.get_resource_ref(false)
+        {
+            self.modal = dialogs::new_rollback_dialog(&self.app_data, position, resource);
+            self.modal.show();
+        }
+    }
+
     /// Shows stop port forwarding rules dialog if anything is selected.
     pub fn ask_stop_port_forwards(&mut self) {
         if let Some(resource) = self.table.list.table.get_highlighted_item_name().map(String::from) {
@@ -596,7 +606,9 @@ impl ResourcesView {
                     Some(ResponseEvent::RunPlugin(plugin.id, context))
                 },
 
-                ResponseEvent::CordonNode(_, _) | ResponseEvent::SanitizePods => Some(response),
+                ResponseEvent::CordonNode(_, _) | ResponseEvent::SanitizePods | ResponseEvent::RollbackDeployment(_) => {
+                    Some(response)
+                },
                 _ => Some(ResponseEvent::Handled),
             };
         }
@@ -653,6 +665,10 @@ impl ResourcesView {
                     self.process_event(&TuiEvent::Command(KeyCommand::YamlCreate))
                 },
                 "create_job" => self.process_event(&TuiEvent::Command(KeyCommand::CronJobTrigger)),
+                "rollback" => {
+                    self.last_mouse_click = event.position();
+                    self.process_event(&TuiEvent::Command(KeyCommand::ReplicaSetRollback))
+                },
                 "show_events" => self.table.process_event(&TuiEvent::Command(KeyCommand::EventsShow)),
                 "show_involved" => self.table.process_event(&TuiEvent::Command(KeyCommand::InvolvedObjectShow)),
                 "show_yaml" => self.table.process_event(&TuiEvent::Command(KeyCommand::YamlOpen)),
@@ -908,6 +924,11 @@ impl View for ResourcesView {
 
             if self.app_data.has_binding(event, KeyCommand::CronJobTrigger) {
                 self.ask_trigger_cronjob(event.position());
+                return ResponseEvent::Handled;
+            }
+
+            if self.app_data.has_binding(event, KeyCommand::ReplicaSetRollback) {
+                self.ask_rollback_deployment(event.position());
                 return ResponseEvent::Handled;
             }
         }

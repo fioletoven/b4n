@@ -3,7 +3,8 @@ use b4n_tui::table::{Column, Header, NAMESPACE};
 use kube::api::DynamicObject;
 use std::rc::Rc;
 
-use crate::{kube::resources::ResourceData, ui::widgets::table::Cell};
+use crate::kube::resources::{ResourceData, replica_set::REPLICASET_REVISION};
+use crate::ui::widgets::table::Cell;
 
 /// Returns [`ResourceData`] for the `deployment` kubernetes resource.
 pub fn data(object: &DynamicObject) -> ResourceData {
@@ -12,10 +13,12 @@ pub fn data(object: &DynamicObject) -> ResourceData {
     let ready = status["readyReplicas"].as_u64().unwrap_or_default();
     let updated = status["updatedReplicas"].as_u64().unwrap_or_default();
     let available = status["availableReplicas"].as_u64().unwrap_or_default();
+    let revision = object.metadata.annotations.as_ref().and_then(|a| a.get(REPLICASET_REVISION));
     let is_terminating = object.metadata.deletion_timestamp.is_some();
     let tags = get_match_labels(object);
 
-    let values: [Cell; 3] = [
+    let values: [Cell; 4] = [
+        revision.map_or("", |v| v).into(),
         format!("{ready}/{replicas}").into(),
         format!("{updated}/{replicas}").into(),
         format!("{available}/{replicas}").into(),
@@ -29,6 +32,7 @@ pub fn header() -> Header {
     Header::from(
         NAMESPACE,
         Some(Box::new([
+            Column::fixed("REVISION", 3, true),
             Column::fixed("READY", 6, true),
             Column::fixed("UPDATED", 8, true),
             Column::fixed("AVAILABLE", 10, true),

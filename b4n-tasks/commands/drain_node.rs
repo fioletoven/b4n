@@ -16,6 +16,7 @@ use crate::commands::cordon_node::cordon_node;
 const POLL_INTERVAL: Duration = Duration::from_secs(1);
 const MIRROR_POD_ANNOTATION: &str = "kubernetes.io/config.mirror";
 
+/// Command that evicts / removes all pods on the specified node name.
 pub struct DrainNodeCommand {
     client: Client,
     name: String,
@@ -24,6 +25,7 @@ pub struct DrainNodeCommand {
 }
 
 impl DrainNodeCommand {
+    /// Creates new [`DrainNodeCommand`] instance.
     pub fn new(client: Client, name: String, options: DrainOptions, sink: NotificationSink) -> Self {
         Self {
             client,
@@ -33,6 +35,7 @@ impl DrainNodeCommand {
         }
     }
 
+    /// Evicts / removes all pods on the specified node name.
     pub async fn execute(self) -> Option<CommandResult> {
         let result = self.run().await;
         self.clear_progress();

@@ -1,8 +1,8 @@
 use b4n_common::NotificationSink;
 use b4n_config::keys::KeyCommand;
 use b4n_kube::{
-    ALL_NAMESPACES, CONTAINERS, CRDS, DAEMON_SETS, DEPLOYMENTS, EVENTS, JOBS, Kind, NAMESPACES, NODES, Namespace, ObserverResult,
-    PODS, REPLICA_SETS, ResourceRef, ResourceRefFilter, ResourceTag, SECRETS, SERVICES, STATEFUL_SETS,
+    ALL_NAMESPACES, CONTAINERS, CRDS, CRON_JOBS, DAEMON_SETS, DEPLOYMENTS, EVENTS, JOBS, Kind, NAMESPACES, NODES, Namespace,
+    ObserverResult, PODS, REPLICA_SETS, ResourceRef, ResourceRefFilter, ResourceTag, SECRETS, SERVICES, STATEFUL_SETS,
 };
 use b4n_list::Row;
 use b4n_tui::ToSelectData;
@@ -207,7 +207,12 @@ impl ResourcesTable {
 
     /// Returns `true` if this resources table shows `CronJobs`.
     pub fn is_cron_jobs(&self) -> bool {
-        self.kind_plural() == "cronjobs" && self.group() == "batch"
+        self.kind_plural() == CRON_JOBS && self.group() == "batch"
+    }
+
+    /// Returns `true` if this resources table shows `ReplicaSets`.
+    pub fn is_replica_sets(&self) -> bool {
+        self.kind_plural() == REPLICA_SETS && self.group() == "apps"
     }
 
     /// Returns `true` if currently highlighted resource is in running state.
