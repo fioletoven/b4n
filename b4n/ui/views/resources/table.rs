@@ -438,6 +438,16 @@ impl ResourcesTable {
                 return ResponseEvent::NotHandled;
             }
 
+            if self.app_data.has_binding(event, KeyCommand::OwnerShow)
+                && let Some(owner) = &resource.owner
+            {
+                return ResponseEvent::ViewInvolved(
+                    owner.kind.clone().into(),
+                    owner.namespace.clone().into(),
+                    ToSelectData::new(&owner.name, owner.namespace.as_option()),
+                );
+            }
+
             if self.app_data.has_binding(event, KeyCommand::InvolvedObjectShow)
                 && let Some(involved) = &resource.involved_object
             {

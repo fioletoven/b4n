@@ -313,7 +313,7 @@ fn add_resource_actions(
     if table.has_owner() {
         builder.add_action(
             ActionItem::action("jump to owner", "show_owner").with_description("navigates to resource's owner"),
-            None,
+            Some(KeyCommand::OwnerShow),
         );
     }
 

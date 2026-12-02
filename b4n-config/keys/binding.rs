@@ -88,6 +88,7 @@ define_key_commands! {
         NodeCordon => "node.cordon" @ "Shift+Alt+C",
         NodeDrain => "node.drain" @ "Shift+Alt+Z",
         NodeUncordon => "node.uncordon" @ "Shift+Alt+U",
+        OwnerShow => "owner.show" @ "O",
         PodsSanitize => "pods.sanitize" @ "Shift+Alt+S",
         PortForwardsCleanup => "port-forwards.cleanup" @ "Ctrl+R",
         PortForwardsCreate => "port-forwards.create" @ "F",
