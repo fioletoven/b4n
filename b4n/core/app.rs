@@ -426,6 +426,14 @@ impl App {
 
     /// Changes observed resource to the involved object.
     fn view_involved(&mut self, kind: Kind, namespace: Namespace, to_select: ToSelectData) -> Result<(), BgWorkerError> {
+        let kind = self.worker.borrow().ensure_kind_is_plural(kind);
+        if let ToSelectData::Some(name, _) = &to_select {
+            let mut scope = ScopeData::scope(self.data.borrow().current.scope.clone());
+            scope.filter.name = Some(name.clone());
+            scope.filter.fields = Some(format!("metadata.name={name}"));
+            return self.view_scoped(kind, namespace, to_select, scope, TrackFlow::Add);
+        }
+
         self.change(kind, namespace, to_select, TrackFlow::Add)
     }
 
@@ -438,13 +446,20 @@ impl App {
         scope: ScopeData,
         track: TrackFlow,
     ) -> Result<(), BgWorkerError> {
-        if !self.data.borrow().current.is_kind_equal(&kind) {
+        let is_namespace_equal = self.data.borrow().current.resource.namespace == namespace;
+        if !self.data.borrow().current.is_kind_equal(&kind)
+            || !is_namespace_equal
+            || self.data.borrow().current.resource.filter.as_ref() != Some(&scope.filter)
+        {
             if track == TrackFlow::Add {
                 self.views_manager.remember_current_resource();
             }
 
             let is_all_namespaces = namespace.is_all();
             self.views_manager.handle_kind_change(to_select);
+            if !is_namespace_equal {
+                self.views_manager.handle_namespace_change(namespace.clone());
+            }
             self.views_manager.cache_page_data();
             self.views_manager.restore_page_data(
                 Some(kind.as_str()),
