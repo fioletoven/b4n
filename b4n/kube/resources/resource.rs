@@ -48,6 +48,7 @@ pub struct ResourceItem {
     pub age: Option<String>,
     pub data: Option<ResourceData>,
     pub involved_object: Option<InvolvedObject>,
+    pub owner: Option<InvolvedObject>,
     pub is_cached: bool,
     creation_timestamp: Option<Timestamp>,
     filter_metadata: SelectiveMap,
@@ -79,6 +80,7 @@ impl ResourceItem {
         let uid = get_object_uid(&object);
         let creation_timestamp = get_age_time(&object.metadata);
         let involved_object = get_involved_object(kind, &object);
+        let owner = get_owner(&object.metadata);
 
         Self {
             age: get_age_string(creation_timestamp),
@@ -87,6 +89,7 @@ impl ResourceItem {
             uid,
             data,
             involved_object,
+            owner,
             creation_timestamp,
             filter_metadata: filter,
             ..Default::default()
@@ -280,6 +283,20 @@ fn get_transition_time(condition: &Value) -> Option<Timestamp> {
 
 fn get_age_string(timestamp: Option<Timestamp>) -> Option<String> {
     timestamp.map(|t| t.as_millisecond().to_string())
+}
+
+fn get_owner(metadata: &ObjectMeta) -> Option<InvolvedObject> {
+    let owners = metadata.owner_references.as_ref()?;
+    let owner = owners
+        .iter()
+        .find(|owner| owner.controller == Some(true))
+        .or_else(|| owners.first())?;
+
+    Some(InvolvedObject {
+        kind: Kind::from_api_version(&owner.kind, &owner.api_version),
+        namespace: metadata.namespace.clone().into(),
+        name: owner.name.clone(),
+    })
 }
 
 fn get_involved_object(kind: &str, object: &DynamicObject) -> Option<InvolvedObject> {
