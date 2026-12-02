@@ -157,10 +157,14 @@ pub fn build_mouse_menu_actions(table: &ResourcesTable, is_read_only: bool) -> A
         }
 
         if !is_containers && !is_events {
-            builder.add_menu_action(ActionItem::menu(98, '󰑏', "events", "show_events"));
+            builder.add_menu_action(ActionItem::menu(97, '󰑏', "events", "show_events"));
         }
 
-        if has_involved_object(table) {
+        if table.has_owner() {
+            builder.add_menu_action(ActionItem::menu(98, '󰑏', "owner", "show_owner"));
+        }
+
+        if table.has_involved_object() {
             builder.add_menu_action(ActionItem::menu(99, '󰑏', "involved object", "show_involved"));
         }
     }
@@ -237,13 +241,6 @@ pub fn build_resources_actions(app_data: &SharedAppData, table: &ResourcesTable)
         }
     }
 
-    if has_involved_object(table) {
-        builder.add_action(
-            ActionItem::action("involved object", "show_involved").with_description("navigates to involved object"),
-            Some(KeyCommand::InvolvedObjectShow),
-        );
-    }
-
     if is_pods && !is_read_only && table.list.table.data.is_deletable {
         builder.add_action(
             ActionItem::action("sanitize", "sanitize").with_description("deletes all succeeded and failed pods"),
@@ -310,6 +307,20 @@ fn add_resource_actions(
                 .with_description("shows YAML and switches to edit mode")
                 .with_aliases(["yaml", "yml", "patch"]),
             Some(KeyCommand::YamlEdit),
+        );
+    }
+
+    if table.has_owner() {
+        builder.add_action(
+            ActionItem::action("jump to owner", "show_owner").with_description("navigates to resource's owner"),
+            Some(KeyCommand::OwnerShow),
+        );
+    }
+
+    if table.has_involved_object() {
+        builder.add_action(
+            ActionItem::action("involved object", "show_involved").with_description("navigates to involved object"),
+            Some(KeyCommand::InvolvedObjectShow),
         );
     }
 
@@ -415,14 +426,6 @@ fn build_port_forward_response(mut input: Vec<String>, resource: ResourceRef) ->
     } else {
         ResponseEvent::Handled
     }
-}
-
-fn has_involved_object(table: &ResourcesTable) -> bool {
-    table
-        .list
-        .table
-        .get_highlighted_resource()
-        .is_some_and(|res| res.involved_object.is_some())
 }
 
 fn has_highlighted_item_active_port_forward(table: &ResourcesTable) -> bool {

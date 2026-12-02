@@ -134,6 +134,19 @@ impl ResourcesList {
         self.data.kind_plural == CONTAINERS
     }
 
+    /// Returns `true` if highlighted resource has owner reference.
+    pub fn has_owner(&self) -> bool {
+        self.table.list.get_highlighted_item().is_some_and(|i| i.data.owner.is_some())
+    }
+
+    /// Returns `true` if highlighted resource has involved object.
+    pub fn has_involved_object(&self) -> bool {
+        self.table
+            .list
+            .get_highlighted_item()
+            .is_some_and(|i| i.data.involved_object.is_some())
+    }
+
     /// Returns `true` if the resources in the list are scoped.
     pub fn is_scoped(&self) -> bool {
         self.data.resource.filter.is_some()

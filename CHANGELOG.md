@@ -6,6 +6,7 @@
 
 - add `trigger` command palette action to cronjobs view
 - rollback deployment to the selected replicaset revision
+- add jump-to-owner navigation
 
 ### Bug Fixes
 

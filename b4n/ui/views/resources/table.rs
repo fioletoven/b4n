@@ -151,6 +151,8 @@ impl ResourcesTable {
             pub fn get_selected_items(&self) -> HashMap<&str, Vec<&str>>;
             pub fn get_resource(&self, name: &str, namespace: &Namespace) -> Option<&ResourceItem>;
             pub fn has_containers(&self) -> bool;
+            pub fn has_owner(&self) -> bool;
+            pub fn has_involved_object(&self) -> bool;
             pub fn is_filtered(&self) -> bool;
             pub fn filter(&self) -> Option<&str>;
         }
@@ -434,6 +436,16 @@ impl ResourcesTable {
                 }
 
                 return ResponseEvent::NotHandled;
+            }
+
+            if self.app_data.has_binding(event, KeyCommand::OwnerShow)
+                && let Some(owner) = &resource.owner
+            {
+                return ResponseEvent::ViewInvolved(
+                    owner.kind.clone().into(),
+                    owner.namespace.clone().into(),
+                    ToSelectData::new(&owner.name, owner.namespace.as_option()),
+                );
             }
 
             if self.app_data.has_binding(event, KeyCommand::InvolvedObjectShow)

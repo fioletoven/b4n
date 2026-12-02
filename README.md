@@ -142,7 +142,7 @@ The resulting binary will be available at `./target/release/b4n`.
 | Pin active filter across resources         | `CTRL` + `p`          | Also works in the filter dialog                             |
 | Quit the application                       | `CTRL` + `c`          | No confirmation dialog                                      |
 | Reverse selection                          | `CTRL` + ` `          | (`CTRL` + `SPACE`)                                          |
-| Sanitize completed / failed pods           | `ALT` + `SHIFT` + `s` | Works in pods view, displays a confirmation dialog          |  
+| Sanitize completed / failed pods           | `ALT` + `SHIFT` + `s` | Works in pods view, displays a confirmation dialog          |
 | Save YAML / logs to a file                 | `s`                   |                                                             |
 | Select all resources                       | `CTRL` + `a`          | Then press `CTRL` + ` ` to deselect all                     |
 | Select resource                            | ` `                   | (`SPACE`)                                                   |
