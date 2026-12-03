@@ -96,6 +96,7 @@ define_key_commands! {
         PreviousLogsOpen => "previous-logs.open" @ "P",
         ReadOnlyToggle => "read-only.toggle" @ "Shift+Alt+R",
         ReplicaSetRollback => "replicaset.rollback" @ "Ctrl+L",
+        ScopeClear => "scope.clear" @ "R",
         SearchOpen => "search.open" @ "/", "Shift+/",
         SearchReset => "search.reset" @ "Esc",
         SelectorLeft => "selector.left" @ "Left",

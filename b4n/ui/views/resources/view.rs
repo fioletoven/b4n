@@ -670,6 +670,7 @@ impl ResourcesView {
                     self.process_event(&TuiEvent::Command(KeyCommand::ReplicaSetRollback))
                 },
                 "show_events" => self.table.process_event(&TuiEvent::Command(KeyCommand::EventsShow)),
+                "clear_scope" => self.table.process_event(&TuiEvent::Command(KeyCommand::ScopeClear)),
                 "show_owner" => self.table.process_event(&TuiEvent::Command(KeyCommand::OwnerShow)),
                 "show_involved" => self.table.process_event(&TuiEvent::Command(KeyCommand::InvolvedObjectShow)),
                 "show_yaml" => self.table.process_event(&TuiEvent::Command(KeyCommand::YamlOpen)),

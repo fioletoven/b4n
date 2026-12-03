@@ -133,6 +133,11 @@ impl ResourcesTable {
         self.next_refresh.clear_header_scope = clear_on_next;
     }
 
+    /// Returns `true` if the resource list has a scope that can be cleared.
+    pub fn can_clear_scope(&self) -> bool {
+        self.list.table.is_scoped() && !self.list.table.has_containers()
+    }
+
     /// Copies all / selected items to clipboard.
     pub fn copy_to_clipboard(&mut self, selected: bool, footer: &NotificationSink) {
         let text = self.list.table.table.get_items_as_text(self.list.view, selected);
@@ -331,6 +336,16 @@ impl ResourcesTable {
 
         if self.app_data.has_binding(event, KeyCommand::NavigateBack) {
             return self.process_esc_key();
+        }
+
+        if self.app_data.has_binding(event, KeyCommand::ScopeClear) {
+            if !self.can_clear_scope() {
+                return ResponseEvent::Handled;
+            }
+
+            let resource = &self.list.table.data.resource;
+            let to_select = self.list.table.get_highlighted_item_name_and_group().into();
+            return ResponseEvent::ChangeAndSelect(resource.kind.clone().into(), resource.namespace.clone().into(), to_select);
         }
 
         if self.app_data.has_binding(event, KeyCommand::PortForwardsOpen) {

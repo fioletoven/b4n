@@ -205,6 +205,13 @@ pub fn build_resources_actions(app_data: &SharedAppData, table: &ResourcesTable)
         );
     }
 
+    if table.can_clear_scope() {
+        builder.add_action(
+            ActionItem::action("clear scope", "clear_scope").with_description("shows all resources of this kind"),
+            Some(KeyCommand::ScopeClear),
+        );
+    }
+
     if table.scope() == &Scope::Namespaced && !is_containers {
         builder = builder.with_namespace();
     }
