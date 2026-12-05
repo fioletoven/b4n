@@ -331,6 +331,13 @@ fn add_resource_actions(
         );
     }
 
+    if table.has_consumers() {
+        builder.add_action(
+            ActionItem::action("used by", "show_used_by").with_description("shows highlighted resource consumers"),
+            Some(KeyCommand::UsedByShow),
+        );
+    }
+
     builder
         .with_yaml(if is_containers {
             "shows YAML for container's resource"

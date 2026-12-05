@@ -105,6 +105,7 @@ define_key_commands! {
         ShellOpen => "shell.open" @ "S",
         TransferFrom => "transfer.from" @ "Ctrl+T",
         TransferTo => "transfer.to" @ "T",
+        UsedByShow => "used-by.show" @ "U",
         YamlCreate => "yaml.create" @ "N",
         YamlDecode => "yaml.decode" @ "X",
         YamlEdit => "yaml.edit" @ "I",

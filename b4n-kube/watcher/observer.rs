@@ -147,7 +147,13 @@ impl BgObserver {
 
     /// Tries to get next [`ObserverResult`].
     pub fn try_next(&mut self) -> Option<Box<ObserverResult<DynamicObject>>> {
-        self.context_rx.try_recv().ok()
+        let result = self.context_rx.try_recv().ok()?;
+        let filter = self.resource.filter.as_ref().and_then(|f| f.used_by.as_ref());
+
+        match (filter, &*result) {
+            (Some(filter), ObserverResult::Apply(object)) if !filter.matches(object) => None,
+            _ => Some(result),
+        }
     }
 
     /// Drains waiting [`ObserverResult`]s.

@@ -2,7 +2,7 @@ use k8s_openapi::jiff::Timestamp;
 use kube::{api::ApiResource, discovery::Scope};
 use std::fmt::Display;
 
-use super::{Kind, Namespace, PODS};
+use crate::{Kind, Namespace, PODS, core::PodConsumerFilter};
 
 /// Reference to the pods container in a k8s cluster.
 #[derive(Debug, Clone, PartialEq)]
@@ -162,6 +162,7 @@ pub struct ResourceRefFilter {
     pub name: Option<String>,
     pub fields: Option<String>,
     pub labels: Option<String>,
+    pub used_by: Option<PodConsumerFilter>,
 }
 
 impl ResourceRefFilter {
@@ -170,7 +171,7 @@ impl ResourceRefFilter {
         Self {
             name: Some(name),
             fields: Some(format!("involvedObject.uid={uid}")),
-            labels: None,
+            ..Default::default()
         }
     }
 
@@ -179,7 +180,7 @@ impl ResourceRefFilter {
         Self {
             name: Some(name),
             fields: Some(format!("spec.nodeName={node_name}")),
-            labels: None,
+            ..Default::default()
         }
     }
 
@@ -187,8 +188,8 @@ impl ResourceRefFilter {
     pub fn job(name: String, job_name: &str) -> Self {
         Self {
             name: Some(name),
-            fields: None,
             labels: Some(format!("job-name={job_name}")),
+            ..Default::default()
         }
     }
 
@@ -196,13 +197,26 @@ impl ResourceRefFilter {
     pub fn labels(name: String, labels: String) -> Self {
         Self {
             name: Some(name),
-            fields: None,
             labels: Some(labels),
+            ..Default::default()
+        }
+    }
+
+    /// Creates new [`ResourceRefFilter`] that is a client-side filter for Pods consuming the given resource.
+    pub fn used_by(kind: Kind, name: String, namespace: Namespace) -> Self {
+        Self {
+            name: Some(format!("󰌷{name}")),
+            used_by: Some(PodConsumerFilter::new(kind, name, namespace)),
+            ..Default::default()
         }
     }
 
     /// Gets unique string that can be used as a key fragment.
     pub fn get_key(&self) -> String {
+        if let Some(filter) = &self.used_by {
+            return filter.get_key();
+        }
+
         if self.fields.is_none() && self.labels.is_none() && self.name.is_none() {
             return String::new();
         }
