@@ -480,8 +480,9 @@ impl ResourcesTable {
             }
 
             if self.app_data.has_binding(event, KeyCommand::UsedByShow) && self.has_consumers() {
-                let filter =
-                    ResourceRefFilter::used_by(self.get_kind(), resource.name.clone(), resource.namespace.as_deref().into());
+                let symbol = self.app_data.borrow().config.symbols.link.ch;
+                let name = resource.name.clone();
+                let filter = ResourceRefFilter::used_by(self.get_kind(), name, resource.namespace.as_deref().into(), symbol);
                 return ResponseEvent::ViewScoped(
                     PODS.to_owned(),
                     resource.namespace.clone(),

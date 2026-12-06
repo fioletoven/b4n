@@ -33,6 +33,7 @@ define_symbols_set! {
     structure: '', '≈', '≈';
     bound: '', '≡', '≡';
     unbound: '', '≠', '≠';
+    link: '󰌷', '☍', '☍';
     lock: '', '', '⊘';
     mouse: '󰍽', '⬉', '⬉';
     theme: '', 'ᵀ', 'ᵀ';
