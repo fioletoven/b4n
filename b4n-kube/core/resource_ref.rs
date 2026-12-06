@@ -203,9 +203,9 @@ impl ResourceRefFilter {
     }
 
     /// Creates new [`ResourceRefFilter`] that is a client-side filter for Pods consuming the given resource.
-    pub fn used_by(kind: Kind, name: String, namespace: Namespace) -> Self {
+    pub fn used_by(kind: Kind, name: String, namespace: Namespace, symbol: char) -> Self {
         Self {
-            name: Some(format!("󰌷{name}")),
+            name: Some(format!("{symbol}{name}")),
             used_by: Some(PodConsumerFilter::new(kind, name, namespace)),
             ..Default::default()
         }
