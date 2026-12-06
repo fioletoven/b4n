@@ -77,7 +77,7 @@ impl PodConsumerFilter {
             .is_some_and(|rest| rest == volume_name)
     }
 
-    /// Shared logic for ConfigMaps and Secrets: volumes, projected volumes, env, envFrom.
+    /// Shared logic for `ConfigMaps` and `Secrets`: volumes, projected volumes, env, envFrom.
     fn uses_config(&self, spec: &Value, keys: &RefKeys) -> bool {
         let in_volumes = array(&spec["volumes"]).iter().any(|volume| {
             self.is_named(&volume[keys.volume][keys.volume_name])
@@ -106,7 +106,7 @@ fn array(value: &Value) -> &[Value] {
     value.as_array().map_or(&[], Vec::as_slice)
 }
 
-/// JSON field names used to reference a ConfigMap or Secret from a Pod.
+/// JSON field names used to reference a `ConfigMap` or `Secret` from a `Pod`.
 struct RefKeys {
     volume: &'static str,
     volume_name: &'static str,
