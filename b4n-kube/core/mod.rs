@@ -1,3 +1,4 @@
+pub const CONFIGMAPS: &str = "configmaps";
 pub const CONTAINERS: &str = "containers";
 pub const CRDS: &str = "customresourcedefinitions";
 pub const CRON_JOBS: &str = "cronjobs";
@@ -11,9 +12,11 @@ pub const PV: &str = "persistentvolumes";
 pub const PVC: &str = "persistentvolumeclaims";
 pub const REPLICA_SETS: &str = "replicasets";
 pub const SECRETS: &str = "secrets";
+pub const SERVICE_ACCOUNTS: &str = "serviceaccounts";
 pub const SERVICES: &str = "services";
 pub const STATEFUL_SETS: &str = "statefulsets";
 
+pub use self::consumer_filter::PodConsumerFilter;
 pub use self::drain_options::DrainOptions;
 pub use self::kind::{CORE_VERSION, Kind};
 pub use self::namespace::{ALL_NAMESPACES, NAMESPACES, Namespace};
@@ -21,6 +24,7 @@ pub use self::ports::{Port, PortProtocol};
 pub use self::propagation_policy::PropagationPolicy;
 pub use self::resource_ref::{ContainerRef, ContainerType, ResourceRef, ResourceRefFilter, ResourceTag};
 
+mod consumer_filter;
 mod drain_options;
 mod kind;
 mod namespace;

@@ -1,12 +1,13 @@
 # Change Log
 
-## WIP
+## 1.5.0 - 2026-12-06
 
 ### Features
 
-- add `trigger` command palette action to cronjobs view
-- rollback deployment to the selected replicaset revision
+- add `trigger` command palette action to cron jobs view
+- roll back deployment to the selected replica set revision
 - add jump-to-owner navigation
+- view consumers of the highlighted resource
 
 ### Bug Fixes
 

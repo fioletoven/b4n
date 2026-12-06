@@ -63,6 +63,12 @@ impl ToSelectData {
     }
 }
 
+impl From<Option<(&str, &str)>> for ToSelectData {
+    fn from(value: Option<(&str, &str)>) -> Self {
+        value.map_or(ToSelectData::None, |(name, group)| ToSelectData::new(name, Some(group)))
+    }
+}
+
 /// Ephemeral container data.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EphemeralContainer {

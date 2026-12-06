@@ -209,11 +209,11 @@ fn update_page_basic() {
 
 #[test]
 fn get_page_returns_correct_slice() {
-    let mut list = make_list(&["a", "b", "c", "d", "e"]);
+    let mut list = make_list(&["a", "b", "c", "d", "e", "f", "g"]);
     list.update_page(3);
     list.process_scroll_down();
     let names: Vec<_> = list.get_page().map(|i| i.data.name()).collect();
-    assert_eq!(vec!["b", "c", "d"], names);
+    assert_eq!(vec!["d", "e", "f"], names);
 }
 
 #[test]

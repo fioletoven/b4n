@@ -205,6 +205,13 @@ pub fn build_resources_actions(app_data: &SharedAppData, table: &ResourcesTable)
         );
     }
 
+    if table.can_clear_scope() {
+        builder.add_action(
+            ActionItem::action("clear scope", "clear_scope").with_description("shows all resources of this kind"),
+            Some(KeyCommand::ScopeClear),
+        );
+    }
+
     if table.scope() == &Scope::Namespaced && !is_containers {
         builder = builder.with_namespace();
     }
@@ -321,6 +328,13 @@ fn add_resource_actions(
         builder.add_action(
             ActionItem::action("involved object", "show_involved").with_description("navigates to involved object"),
             Some(KeyCommand::InvolvedObjectShow),
+        );
+    }
+
+    if table.has_consumers() {
+        builder.add_action(
+            ActionItem::action("used by", "show_used_by").with_description("shows highlighted resource consumers"),
+            Some(KeyCommand::UsedByShow),
         );
     }
 

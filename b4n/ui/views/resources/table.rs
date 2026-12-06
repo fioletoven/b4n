@@ -1,8 +1,9 @@
 use b4n_common::NotificationSink;
 use b4n_config::keys::KeyCommand;
 use b4n_kube::{
-    ALL_NAMESPACES, CONTAINERS, CRDS, CRON_JOBS, DAEMON_SETS, DEPLOYMENTS, EVENTS, JOBS, Kind, NAMESPACES, NODES, Namespace,
-    ObserverResult, PODS, REPLICA_SETS, ResourceRef, ResourceRefFilter, ResourceTag, SECRETS, SERVICES, STATEFUL_SETS,
+    ALL_NAMESPACES, CONFIGMAPS, CONTAINERS, CRDS, CRON_JOBS, DAEMON_SETS, DEPLOYMENTS, EVENTS, JOBS, Kind, NAMESPACES, NODES,
+    Namespace, ObserverResult, PODS, PVC, REPLICA_SETS, ResourceRef, ResourceRefFilter, ResourceTag, SECRETS, SERVICE_ACCOUNTS,
+    SERVICES, STATEFUL_SETS,
 };
 use b4n_list::Row;
 use b4n_tui::ToSelectData;
@@ -133,6 +134,11 @@ impl ResourcesTable {
         self.next_refresh.clear_header_scope = clear_on_next;
     }
 
+    /// Returns `true` if the resource list has a scope that can be cleared.
+    pub fn can_clear_scope(&self) -> bool {
+        self.list.table.is_scoped() && !self.list.table.has_containers()
+    }
+
     /// Copies all / selected items to clipboard.
     pub fn copy_to_clipboard(&mut self, selected: bool, footer: &NotificationSink) {
         let text = self.list.table.table.get_items_as_text(self.list.view, selected);
@@ -215,6 +221,11 @@ impl ResourcesTable {
     /// Returns `true` if this resources table shows `ReplicaSets`.
     pub fn is_replica_sets(&self) -> bool {
         self.kind_plural() == REPLICA_SETS && self.group() == "apps"
+    }
+
+    /// Returns `true` if this resource could have pod consumers.
+    pub fn has_consumers(&self) -> bool {
+        self.group().is_empty() && matches!(self.kind_plural(), CONFIGMAPS | SECRETS | PVC | SERVICE_ACCOUNTS)
     }
 
     /// Returns `true` if currently highlighted resource is in running state.
@@ -331,6 +342,16 @@ impl ResourcesTable {
 
         if self.app_data.has_binding(event, KeyCommand::NavigateBack) {
             return self.process_esc_key();
+        }
+
+        if self.app_data.has_binding(event, KeyCommand::ScopeClear) {
+            if !self.can_clear_scope() {
+                return ResponseEvent::Handled;
+            }
+
+            let resource = &self.list.table.data.resource;
+            let to_select = self.list.table.get_highlighted_item_name_and_group().into();
+            return ResponseEvent::ChangeAndSelect(resource.kind.clone().into(), resource.namespace.clone().into(), to_select);
         }
 
         if self.app_data.has_binding(event, KeyCommand::PortForwardsOpen) {
@@ -455,6 +476,17 @@ impl ResourcesTable {
                     involved.kind.clone().into(),
                     involved.namespace.clone().into(),
                     ToSelectData::new(&involved.name, involved.namespace.as_option()),
+                );
+            }
+
+            if self.app_data.has_binding(event, KeyCommand::UsedByShow) && self.has_consumers() {
+                let filter =
+                    ResourceRefFilter::used_by(self.get_kind(), resource.name.clone(), resource.namespace.as_deref().into());
+                return ResponseEvent::ViewScoped(
+                    PODS.to_owned(),
+                    resource.namespace.clone(),
+                    ToSelectData::None,
+                    ScopeData::namespace_hidden(filter),
                 );
             }
 
