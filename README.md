@@ -109,7 +109,7 @@ The resulting binary will be available at `./target/release/b4n`.
 
 - View and filter a list of Kubernetes resources.
 - Create, read, update, and delete Kubernetes resources.
-- View events for the highlighted resource.
+- View consumers, owner and events for the highlighted resource.
 - View logs for the highlighted pod or container.
 - Open a shell session or attach to the highlighted container's main process.
 - Enable port forwarding for the highlighted container.
@@ -124,8 +124,8 @@ The resulting binary will be available at `./target/release/b4n`.
 
 | Action                                     | Command               | Comments                                                    |
 |:-------------------------------------------|:----------------------|:------------------------------------------------------------|
-| Attach to the container's main process     | `a`                   | Works only in containers and pods view                      |
-| Attach to the container's shell            | `s`                   | Works only in containers and pods view                      |
+| Attach to the container's main process     | `a`                   | Works only in containers and pods views                     |
+| Attach to the container's shell            | `s`                   | Works only in containers and pods views                     |
 | Copy YAML / logs / resources to clipboard  | `c`                   | Works only in YAML, logs and resources views                |
 | Cordon node                                | `ALT` + `SHIFT` + `c` | Displays a confirmation dialog                              |
 | Create new resource                        | `n`                   |                                                             |
@@ -133,16 +133,17 @@ The resulting binary will be available at `./target/release/b4n`.
 | Delete selected resources                  | `CTRL` + `d`          | Displays a confirmation dialog                              |
 | Drain node                                 | `ALT` + `SHIFT` + `z` | Displays a confirmation dialog                              |
 | Enable / disable mouse support             | `CTRL` + `n`          | Not available inside a shell session                        |
-| Forward container's port                   | `f`                   | Works only in containers and pods view                      |
+| Forward container's port                   | `f`                   | Works only in containers and pods views                     |
 | Go back to namespace view; clear filter    | `ESC`                 | Also clears input in the filter widget                      |
-| Inject ephemeral container                 | `CTRL` + `i`          | Works only in pods view, displays a confirmation dialog     |
+| Inject ephemeral container                 | `CTRL` + `i`          | Works only in pods view; displays a confirmation dialog     |
 | Navigate to the involved object            | `i`                   | Works only for `events` kind                                |
-| Open / enter edit mode                     | `i`                   | Press `ESC` to exit, then `ESC` for save dialog             |
+| Open / enter edit mode                     | `i`                   | Press `ESC` to exit, then `ESC` again for save dialog       |
 | Open right mouse button menu               | `m`                   | Navigate using `↑` or `↓`                                   |
 | Pin active filter across resources         | `CTRL` + `p`          | Also works in the filter dialog                             |
 | Quit the application                       | `CTRL` + `c`          | No confirmation dialog                                      |
 | Reverse selection                          | `CTRL` + ` `          | (`CTRL` + `SPACE`)                                          |
-| Sanitize completed / failed pods           | `ALT` + `SHIFT` + `s` | Works in pods view, displays a confirmation dialog          |
+| Roll back to the highlighted replica set   | `CTRL` + `l`          |                                                             |
+| Sanitize completed / failed pods           | `ALT` + `SHIFT` + `s` | Works in pods view; displays a confirmation dialog          |
 | Save YAML / logs to a file                 | `s`                   |                                                             |
 | Select all resources                       | `CTRL` + `a`          | Then press `CTRL` + ` ` to deselect all                     |
 | Select resource                            | ` `                   | (`SPACE`)                                                   |
@@ -150,18 +151,21 @@ The resulting binary will be available at `./target/release/b4n`.
 | Show / hide log timestamps                 | `t`                   | Works only in logs view                                     |
 | Show / hide port forwards                  | `CTRL` + `f`          | Displays all active port forwarding rules                   |
 | Show command palette                       | `:`, `>`              | For example, entering `:q`↲ quits the application           |
+| Show consumers of the highlighted resource | `u`                   |                                                             |
 | Show describe for the highlighted resource | `d`                   |                                                             |
 | Show events for the highlighted resource   | `e`                   |                                                             |
 | Show filter / search input                 | `/`                   | Filter operators: and `&`, or `\|`, negation `!`, `(`, `)`  |
-| Show footer messages history pane          | `h`                   | Also works with left mouse button click on the footer       |
+| Show footer message history pane           | `h`                   | Also works with left-click on the footer                    |
 | Show logs for the pod or container         | `l`                   | Press `p` to display previous logs                          |
-| Show namespaces selector                   | `←`                   | To select `all` rapidly press `←` again                     |
-| Show resources selector                    | `→`                   | To select `pods` rapidly press `→` again                    |
+| Show namespace selector                    | `←`                   | To select `all` quickly, press `←` again                    |
+| Show owner of the highlighted resource     | `o`                   |                                                             |
+| Show resource selector                     | `→`                   | To select `pods` quickly, press `→` again                   |
 | Show YAML for the highlighted resource     | `y`                   |                                                             |
-| Sort column                                | `ALT` + `[0-9]`       | Also works with `ALT` + `[underlined letter]`               |
+| Sort by column                             | `ALT` + `[0-9]`       | Also works with `ALT` + `[underlined letter]`               |
 | Toggle read-only mode                      | `ALT` + `SHIFT` + `r` |                                                             |
 | Transfer file from the pod's container     | `CTRL` + `t`          | Allows downloading a single file or a directory             |
 | Transfer file to the pod's container       | `t`                   | Allows uploading a single file or a directory               |
+| Trigger the highlighted cron job           | `t`                   |                                                             |
 | Uncordon node                              | `ALT` + `SHIFT` + `u` | Displays a confirmation dialog                              |
 
 ## Advanced Filtering
