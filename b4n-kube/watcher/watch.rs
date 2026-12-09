@@ -8,14 +8,16 @@ use std::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use crate::watcher::client::FallbackNamespace;
+use crate::watcher::result::ResultEmitter;
 use crate::watcher::state::BgObserverHealth;
 use crate::watcher::{client::ResourceClient, result::ObserverResultSender, stream_backoff::StreamBackoff, utils};
-use crate::{BgObserverState, InitData, ObserverResult};
+use crate::{BgObserverState, InitData, ObserverResult, PodConsumerFilter};
 
 const WATCH_ERROR_TIMEOUT_SECS: u64 = 120;
 
 pub struct WatchInput {
     pub init_data: InitData,
+    pub consumer_filter: Option<PodConsumerFilter>,
     pub context_tx: ObserverResultSender,
     pub footer_tx: Option<NotificationSink>,
     pub fallback: Option<Arc<Mutex<FallbackNamespace>>>,
@@ -34,7 +36,7 @@ pub async fn watch(
 ) {
     let mut processor = EventsProcessor {
         init_data: input.init_data,
-        context_tx: input.context_tx,
+        emitter: ResultEmitter::new(input.context_tx, input.consumer_filter),
         footer_tx: input.footer_tx,
         stop_on_access_error: stop_on_access_error || input.fallback.is_some(),
         state: input.state,
@@ -91,7 +93,7 @@ enum ProcessorResult {
 /// Internal watcher's events processor.
 struct EventsProcessor {
     init_data: InitData,
-    context_tx: ObserverResultSender,
+    emitter: ResultEmitter,
     footer_tx: Option<NotificationSink>,
     stop_on_access_error: bool,
     state: Arc<AtomicU8>,
@@ -114,7 +116,7 @@ impl EventsProcessor {
                     },
                     Some(Event::InitDone) => {
                         self.state.store(BgObserverState::Ready.into(), Ordering::Relaxed);
-                        let _ = self.context_tx.send(Box::new(ObserverResult::InitDone));
+                        self.emitter.send(ObserverResult::InitDone);
                     },
                     Some(Event::InitApply(o) | Event::Apply(o)) => self.send_result(o, false),
                     Some(Event::Delete(o)) => self.send_result(o, true),
@@ -175,13 +177,11 @@ impl EventsProcessor {
         ProcessorResult::Continue
     }
 
-    fn send_init_result(&self) {
-        let _ = self
-            .context_tx
-            .send(Box::new(ObserverResult::Init(Box::new(self.init_data.clone()))));
+    fn send_init_result(&mut self) {
+        self.emitter.send(ObserverResult::Init(Box::new(self.init_data.clone())));
     }
 
-    fn send_result(&self, object: DynamicObject, is_delete: bool) {
-        let _ = self.context_tx.send(Box::new(ObserverResult::new(object, is_delete)));
+    fn send_result(&mut self, object: DynamicObject, is_delete: bool) {
+        self.emitter.send(ObserverResult::new(object, is_delete));
     }
 }

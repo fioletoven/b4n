@@ -147,13 +147,7 @@ impl BgObserver {
 
     /// Tries to get next [`ObserverResult`].
     pub fn try_next(&mut self) -> Option<Box<ObserverResult<DynamicObject>>> {
-        let result = self.context_rx.try_recv().ok()?;
-        let filter = self.resource.filter.as_ref().and_then(|f| f.used_by.as_ref());
-
-        match (filter, &*result) {
-            (Some(filter), ObserverResult::Apply(object)) if !filter.matches(object) => None,
-            _ => Some(result),
-        }
+        self.context_rx.try_recv().ok()
     }
 
     /// Drains waiting [`ObserverResult`]s.
@@ -337,6 +331,7 @@ impl BgObserver {
                 client,
                 WatchInput {
                     init_data,
+                    consumer_filter: self.resource.filter.as_ref().and_then(|f| f.used_by.clone()),
                     context_tx: self.context_tx.clone(),
                     footer_tx: self.footer_tx.clone(),
                     fallback: self.fallback.clone(),
@@ -363,6 +358,7 @@ impl BgObserver {
                 client,
                 ListInput {
                     init_data,
+                    consumer_filter: self.resource.filter.as_ref().and_then(|f| f.used_by.clone()),
                     context_tx: self.context_tx.clone(),
                     footer_tx: self.footer_tx.clone(),
                     fallback: self.fallback.clone(),
