@@ -1,5 +1,11 @@
 # Change Log
 
+## WIP
+
+### Bug Fixes
+
+- filter resource consumers in the background to avoid slow `used by` lists
+
 ## 1.5.0 - 2026-12-06
 
 ### Features

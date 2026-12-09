@@ -9,12 +9,14 @@ use tokio_util::sync::CancellationToken;
 
 use crate::utils::get_object_uid;
 use crate::watcher::client::FallbackNamespace;
+use crate::watcher::result::ResultEmitter;
 use crate::watcher::state::BgObserverHealth;
 use crate::watcher::{client::ResourceClient, result::ObserverResultSender, utils};
-use crate::{BgObserverState, InitData, ObserverResult};
+use crate::{BgObserverState, InitData, ObserverResult, PodConsumerFilter};
 
 pub struct ListInput {
     pub init_data: InitData,
+    pub consumer_filter: Option<PodConsumerFilter>,
     pub context_tx: ObserverResultSender,
     pub footer_tx: Option<NotificationSink>,
     pub fallback: Option<Arc<Mutex<FallbackNamespace>>>,
@@ -39,12 +41,13 @@ pub async fn list(
         params = params.labels(filter);
     }
 
+    let mut emitter = ResultEmitter::new(input.context_tx, input.consumer_filter);
     let mut results = None;
     while !cancellation_token.is_cancelled() {
         let resources = client.get_api().list(&params).await;
         match resources {
             Ok(objects) => {
-                results = Some(emit_results(objects, results, &input.init_data, &input.context_tx));
+                results = Some(emit_results(&mut emitter, objects, results, &input.init_data));
 
                 input.state.store(BgObserverState::Ready.into(), Ordering::Relaxed);
                 input.health.store(BgObserverHealth::Good.into(), Ordering::Relaxed);
@@ -93,28 +96,28 @@ pub async fn list(
 }
 
 fn emit_results(
-    objects: ObjectList<DynamicObject>,
+    emitter: &mut ResultEmitter,
+    new_results: ObjectList<DynamicObject>,
     prev_results: Option<HashMap<String, DynamicObject>>,
     init_data: &InitData,
-    context_tx: &ObserverResultSender,
 ) -> HashMap<String, DynamicObject> {
-    let result = objects.items.iter().map(|o| (get_object_uid(o), o.clone())).collect();
+    let result = new_results.items.iter().map(|o| (get_object_uid(o), o.clone())).collect();
     if let Some(mut prev_results) = prev_results {
-        for object in objects {
+        for object in new_results {
             prev_results.remove(&get_object_uid(&object));
-            let _ = context_tx.send(Box::new(ObserverResult::new(object, false)));
+            emitter.send(ObserverResult::new(object, false));
         }
 
         for (_, object) in prev_results {
-            let _ = context_tx.send(Box::new(ObserverResult::new(object, true)));
+            emitter.send(ObserverResult::new(object, true));
         }
     } else {
-        let _ = context_tx.send(Box::new(ObserverResult::Init(Box::new(init_data.clone()))));
-        for object in objects {
-            let _ = context_tx.send(Box::new(ObserverResult::new(object, false)));
+        emitter.send(ObserverResult::Init(Box::new(init_data.clone())));
+        for object in new_results {
+            emitter.send(ObserverResult::new(object, false));
         }
 
-        let _ = context_tx.send(Box::new(ObserverResult::InitDone));
+        emitter.send(ObserverResult::InitDone);
     }
 
     result
