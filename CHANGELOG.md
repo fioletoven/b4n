@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 - filter resource consumers in the background to avoid slow `used by` lists
+- fix mouse menu width in shell views
 
 ## 1.5.0 - 2026-12-06
 
