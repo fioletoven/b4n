@@ -189,7 +189,7 @@ impl ResourcesView {
             && self.table.is_nodes()
             && let Some(name) = self.table.list.table.get_highlighted_item_name()
         {
-            self.modal = dialogs::new_drain_node_dialog(&self.app_data, name, position);
+            self.modal = dialogs::new_drain_node_dialog(&self.app_data, position, name);
             self.modal.show();
         }
     }
@@ -218,6 +218,25 @@ impl ResourcesView {
             && let Some(resource) = self.table.get_resource_ref(false)
         {
             self.modal = dialogs::new_rollback_dialog(&self.app_data, position, resource);
+            self.modal.show();
+        }
+    }
+
+    fn ask_scale_deployment(&mut self, position: Option<Position>) {
+        if !self.app_data.borrow().read_only
+            && self.table.is_deployments()
+            && let Some(resource) = self.table.get_resource_ref(false)
+        {
+            let replicas = self
+                .table
+                .resource_tags()
+                .iter()
+                .find_map(|tag| match tag {
+                    ResourceTag::Replicas(n) => Some(*n),
+                    _ => None,
+                })
+                .unwrap_or(0);
+            self.modal = dialogs::new_scale_dialog(&self.app_data, position, resource, replicas);
             self.modal.show();
         }
     }
@@ -606,6 +625,16 @@ impl ResourcesView {
                     Some(ResponseEvent::RunPlugin(plugin.id, context))
                 },
 
+                ResponseEvent::ScaleDeployment(resource, _) => match self.modal.textbox(0).map(|tb| tb.value().parse::<i32>()) {
+                    Some(Ok(replicas)) if replicas >= 0 => Some(ResponseEvent::ScaleDeployment(resource, replicas)),
+                    _ => {
+                        self.footer_tx
+                            .show_error("Invalid replica count", b4n_common::DEFAULT_ERROR_DURATION);
+                        self.modal.show();
+                        Some(ResponseEvent::Handled)
+                    },
+                },
+
                 ResponseEvent::CordonNode(_, _) | ResponseEvent::SanitizePods | ResponseEvent::RollbackDeployment(_) => {
                     Some(response)
                 },
@@ -668,6 +697,10 @@ impl ResourcesView {
                 "rollback" => {
                     self.last_mouse_click = event.position();
                     self.process_event(&TuiEvent::Command(KeyCommand::ReplicaSetRollback))
+                },
+                "scale" => {
+                    self.ask_scale_deployment(event.position());
+                    ResponseEvent::Handled
                 },
                 "show_events" => self.table.process_event(&TuiEvent::Command(KeyCommand::EventsShow)),
                 "clear_scope" => self.table.process_event(&TuiEvent::Command(KeyCommand::ScopeClear)),
@@ -932,6 +965,11 @@ impl View for ResourcesView {
 
             if self.app_data.has_binding(event, KeyCommand::ReplicaSetRollback) {
                 self.ask_rollback_deployment(event.position());
+                return ResponseEvent::Handled;
+            }
+
+            if self.app_data.has_binding(event, KeyCommand::DeploymentScale) {
+                self.ask_scale_deployment(event.position());
                 return ResponseEvent::Handled;
             }
         }

@@ -23,6 +23,7 @@ pub struct Dialog {
     controls: ControlsGroup,
     default_button: usize,
     backdrop_cancels: bool,
+    submit_on_enter: bool,
     on_change: Option<OnChangeFn>,
     area: Rect,
 }
@@ -48,6 +49,7 @@ impl Dialog {
             controls: buttons,
             default_button,
             backdrop_cancels: true,
+            submit_on_enter: false,
             on_change: None,
             area: Rect::default(),
         }
@@ -62,6 +64,18 @@ impl Dialog {
     /// Sets dialog colors.
     pub fn with_colors(mut self, colors: TextColors) -> Self {
         self.colors = colors;
+        self
+    }
+
+    /// Sets focus for the specified control index.
+    pub fn with_focus(mut self, index: usize) -> Self {
+        self.controls.focus(index);
+        self
+    }
+
+    /// Submits the first button when `Enter` is pressed in a textbox.
+    pub fn with_submit_on_enter(mut self, enabled: bool) -> Self {
+        self.submit_on_enter = enabled;
         self
     }
 
@@ -187,6 +201,18 @@ impl Responsive for Dialog {
                     ResponseEvent::Handled
                 };
             }
+        }
+
+        if self.submit_on_enter
+            && matches!(event, TuiEvent::Key(key) if key.code == KeyCode::Enter)
+            && self.controls.focused_textbox_mut().is_some()
+        {
+            if self.controls.has_errors() {
+                return ResponseEvent::Handled;
+            }
+
+            self.is_visible = false;
+            return self.controls.result(0);
         }
 
         let (result, button_index) = self.controls.process_event(event);

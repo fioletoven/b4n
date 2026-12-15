@@ -1,3 +1,4 @@
+use b4n_kube::ResourceTag;
 use b4n_kube::utils::get_match_labels;
 use b4n_tui::table::{Column, Header, NAMESPACE};
 use kube::api::DynamicObject;
@@ -15,7 +16,13 @@ pub fn data(object: &DynamicObject) -> ResourceData {
     let available = status["availableReplicas"].as_u64().unwrap_or_default();
     let revision = object.metadata.annotations.as_ref().and_then(|a| a.get(REPLICASET_REVISION));
     let is_terminating = object.metadata.deletion_timestamp.is_some();
-    let tags = get_match_labels(object);
+    let desired_replicas = object.data["spec"]["replicas"]
+        .as_i64()
+        .and_then(|replicas| i32::try_from(replicas).ok());
+    let mut tags = get_match_labels(object).into_vec();
+    if let Some(replicas) = desired_replicas {
+        tags.push(ResourceTag::Replicas(replicas));
+    }
 
     let values: [Cell; 4] = [
         revision.map_or("", |v| v).into(),
@@ -24,7 +31,7 @@ pub fn data(object: &DynamicObject) -> ResourceData {
         format!("{available}/{replicas}").into(),
     ];
 
-    ResourceData::new(Box::new(values), is_terminating).with_tags(tags)
+    ResourceData::new(Box::new(values), is_terminating).with_tags(tags.into_boxed_slice())
 }
 
 /// Returns [`Header`] for the `deployment` kubernetes resource.

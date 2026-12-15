@@ -16,8 +16,8 @@ use b4n_tasks::commands::{
     Command, CordonNodeCommand, CreateJobCommand, CreateNodeShellCommand, DeleteResourcesCommand, DeleteResourcesOptions,
     DrainNodeCommand, EphemeralContainerConfig, GetNewResourceYamlCommand, GetResourceYamlCommand, InjectContainerCommand,
     InstallMissingResourcesCommand, ListResourcePortsCommand, RollbackDeploymentCommand, RunPluginCommand,
-    SaveConfigurationCommand, SaveContentCommand, SetNewResourceYamlCommand, SetNewResourceYamlOptions, SetResourceYamlCommand,
-    SetResourceYamlOptions, TransferFileCommand,
+    SaveConfigurationCommand, SaveContentCommand, ScaleDeploymentCommand, SetNewResourceYamlCommand, SetNewResourceYamlOptions,
+    SetResourceYamlCommand, SetResourceYamlOptions, TransferFileCommand,
 };
 use b4n_tasks::{BgExecutor, TaskResult};
 use b4n_tasks::{BgHighlighter, HighlightRequest, PortForwarder};
@@ -597,6 +597,14 @@ impl BgWorker {
         if let Some(client) = &self.client {
             let command = RollbackDeploymentCommand::new(client.get_client(), resource, self.footer_tx.clone());
             self.executor.run_task(Command::RollbackDeployment(Box::new(command)));
+        }
+    }
+
+    /// Sends a command to set a specified number of replicas for a Deployment to the background executor.
+    pub fn scale_deployment(&mut self, resource: ResourceRef, replicas: i32) {
+        if let Some(client) = &self.client {
+            let command = ScaleDeploymentCommand::new(client.get_client(), resource, replicas, self.footer_tx.clone());
+            self.executor.run_task(Command::ScaleDeployment(Box::new(command)));
         }
     }
 
