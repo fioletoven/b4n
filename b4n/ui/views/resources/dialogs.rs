@@ -156,9 +156,9 @@ pub fn new_scale_dialog(app_data: &SharedAppData, position: Option<Position>, re
 
     Dialog::new(
         format!(
-            "Scale Deployment '{}' in namespace '{}'.\nSet replicas to 0 to stop, or a positive number to start.",
-            resource.name.as_deref().unwrap_or_default(),
-            resource.namespace.as_str()
+            "Scale Deployment '{}/{}'?",
+            resource.namespace.as_str(),
+            resource.name.as_deref().unwrap_or_default()
         ),
         vec![
             Button::new(
@@ -175,6 +175,7 @@ pub fn new_scale_dialog(app_data: &SharedAppData, position: Option<Position>, re
             .with_value(replicas.to_string())
             .with_clipboard(data.get_clipboard())
             .with_validator(ValidatorKind::Required)
+            .with_validator(ValidatorKind::StringExcept(vec![replicas.to_string()]))
             .with_validator(ValidatorKind::Number(0, i32::MAX as usize)),
     ])
     .with_highlighted_position(position)
