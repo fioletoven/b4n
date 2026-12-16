@@ -131,6 +131,7 @@ pub enum ResponseEvent {
     CordonNode(String, bool),
     DrainNode(String, DrainOptions),
     RollbackDeployment(ResourceRef),
+    ScaleDeployment(ResourceRef, i32),
     ShowPortForwards,
     PortForward(ResourceRef, u16, u16, String),
 

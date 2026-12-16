@@ -223,6 +223,11 @@ impl ResourcesTable {
         self.kind_plural() == REPLICA_SETS && self.group() == "apps"
     }
 
+    /// Returns `true` if this resources table shows `Deployments`.
+    pub fn is_deployments(&self) -> bool {
+        self.kind_plural() == DEPLOYMENTS && self.group() == "apps"
+    }
+
     /// Returns `true` if this resource could have pod consumers.
     pub fn has_consumers(&self) -> bool {
         self.group().is_empty() && matches!(self.kind_plural(), CONFIGMAPS | SECRETS | PVC | SERVICE_ACCOUNTS)
@@ -244,7 +249,16 @@ impl ResourcesTable {
             .is_some_and(|r| r.data.as_ref().is_some_and(|d| d.tags.contains(tag)))
     }
 
-    /// Returns tags for currently highlighted item.
+    /// Returns reference to tags for currently highlighted item.
+    pub fn resource_tags(&self) -> &[ResourceTag] {
+        self.list
+            .table
+            .get_highlighted_resource()
+            .and_then(|r| r.data.as_ref())
+            .map_or(&[], |d| d.tags.as_ref())
+    }
+
+    /// Returns cloned tags for currently highlighted item.
     pub fn get_resource_tags(&self) -> Vec<ResourceTag> {
         self.list
             .table

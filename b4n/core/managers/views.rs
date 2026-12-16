@@ -690,6 +690,13 @@ impl ViewsManager {
         }
     }
 
+    /// Sets a specified number of replicas for the selected deployment.
+    pub fn scale_deployment(&self, resource: ResourceRef, replicas: i32) {
+        if !self.app_data.borrow().read_only {
+            self.worker.borrow_mut().scale_deployment(resource, replicas);
+        }
+    }
+
     /// Displays a list of available forward ports for a container to choose from.
     pub fn show_ports_list(&mut self, list: &[Port]) {
         self.resources.show_ports_list(list);

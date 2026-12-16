@@ -72,6 +72,8 @@ pub fn new_sanitize_dialog(app_data: &SharedAppData, position: Option<Position>,
             .with_validator(ValidatorKind::StringOneOf(vec!["yes".to_owned()])),
     ])
     .with_highlighted_position(position)
+    .with_focus(2)
+    .with_submit_on_enter(true)
 }
 
 /// Creates a confirmation dialog for changing node scheduling.
@@ -96,7 +98,7 @@ pub fn new_cordon_dialog(app_data: &SharedAppData, position: Option<Position>, n
 }
 
 /// Creates a node drain confirmation dialog with safety options.
-pub fn new_drain_node_dialog(app_data: &SharedAppData, name: &str, position: Option<Position>) -> Dialog {
+pub fn new_drain_node_dialog(app_data: &SharedAppData, position: Option<Position>, name: &str) -> Dialog {
     let data = app_data.borrow();
     let colors = &data.theme.colors.modal;
     let sym = &data.config.symbols;
@@ -144,6 +146,41 @@ pub fn new_rollback_dialog(app_data: &SharedAppData, position: Option<Position>,
     )
     .with_colors(colors.text)
     .with_highlighted_position(position)
+}
+
+/// Scales highlighted deployment to the specified replicas number.
+pub fn new_scale_dialog(app_data: &SharedAppData, position: Option<Position>, resource: ResourceRef, replicas: i32) -> Dialog {
+    let data = app_data.borrow();
+    let colors = &data.theme.colors.modal;
+    let sym = &data.config.symbols;
+
+    Dialog::new(
+        format!(
+            "Scale Deployment '{}/{}'?",
+            resource.namespace.as_str(),
+            resource.name.as_deref().unwrap_or_default()
+        ),
+        vec![
+            Button::new(
+                "Scale",
+                ResponseEvent::ScaleDeployment(resource, 0),
+                colors.btn_accent.clone(),
+            ),
+            Button::new("Cancel", ResponseEvent::Cancelled, colors.btn_cancel.clone()),
+        ],
+    )
+    .with_colors(colors.text)
+    .with_textboxes(vec![
+        TextBox::new(0, "Replicas:", 20, colors.textbox.clone(), sym)
+            .with_value(replicas.to_string())
+            .with_clipboard(data.get_clipboard())
+            .with_validator(ValidatorKind::Required)
+            .with_validator(ValidatorKind::StringExcept(vec![replicas.to_string()]))
+            .with_validator(ValidatorKind::Number(0, i32::MAX as usize)),
+    ])
+    .with_highlighted_position(position)
+    .with_focus(2)
+    .with_submit_on_enter(true)
 }
 
 /// Creates a dialog asking the user whether to create a job from the highlighted cronjob.

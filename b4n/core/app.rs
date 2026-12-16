@@ -280,6 +280,7 @@ impl App {
             ResponseEvent::CordonNode(node, cordon) => self.views_manager.cordon_node(node, cordon),
             ResponseEvent::DrainNode(node, options) => self.views_manager.drain_node(node, options),
             ResponseEvent::RollbackDeployment(resource) => self.views_manager.rollback_deployment(resource),
+            ResponseEvent::ScaleDeployment(resource, replicas) => self.views_manager.scale_deployment(resource, replicas),
             ResponseEvent::ShowPortForwards => self.views_manager.show_port_forwards(),
             ResponseEvent::PortForward(resource, to, from, address) => self.port_forward(resource, to, from, &address),
             ResponseEvent::RunPlugin(id, context) => self.views_manager.run_plugin(&id, context),

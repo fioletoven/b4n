@@ -72,12 +72,12 @@ impl RollbackDeploymentCommand {
             Ok(deployment) => {
                 let msg =
                     format!("Rollback started for Deployment '{deployment}' from ReplicaSet '{name}' in namespace '{namespace}'");
-                tracing::info!("{msg}");
+                tracing::info!("{}", msg);
                 self.sink.show_info(msg, DEFAULT_MESSAGE_DURATION);
             },
             Err(error) => {
                 let msg = format!("Cannot roll back Deployment from ReplicaSet '{name}' in namespace '{namespace}': {error}");
-                tracing::error!("{msg}");
+                tracing::error!("{}", msg);
                 self.sink.show_error(msg, DEFAULT_ERROR_DURATION);
             },
         }

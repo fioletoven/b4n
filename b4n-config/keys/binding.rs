@@ -22,10 +22,11 @@ pub enum KeyCommandError {
 }
 
 /// List of all harmful commands that should be ignored in read-only mode.
-pub const HARMFUL_COMMANDS: [KeyCommand; 13] = [
+pub const HARMFUL_COMMANDS: [KeyCommand; 14] = [
     KeyCommand::ContainerAttach,
     KeyCommand::ContainerInject,
     KeyCommand::CronJobTrigger,
+    KeyCommand::DeploymentScale,
     KeyCommand::NodeCordon,
     KeyCommand::NodeDrain,
     KeyCommand::NodeUncordon,
@@ -53,6 +54,7 @@ define_key_commands! {
         ContentSave => "content.save" @ "S",
         CronJobTrigger => "cronjob.trigger" @ "T",
         DescribeOpen => "describe.open" @ "D",
+        DeploymentScale => "deployment.scale" @ "Ctrl+S",
         EditCopy => "edit.copy" @ "Ctrl+C",
         EditCut => "edit.cut" @ "Ctrl+X",
         EditDeleteLine => "edit.delete-line" @ "Ctrl+D",

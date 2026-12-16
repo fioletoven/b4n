@@ -257,4 +257,5 @@ pub enum ResourceTag {
     MemoryStatistics(String),
     Scope(Scope),
     Unschedulable,
+    Replicas(i32),
 }

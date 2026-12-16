@@ -1,5 +1,4 @@
 use b4n_config::Persistable;
-use tracing::error;
 
 use crate::commands::CommandResult;
 
@@ -17,7 +16,7 @@ impl<T: Persistable<T>> SaveConfigurationCommand<T> {
     /// Saves app configuration data to a file.
     pub async fn execute(&self) -> Option<CommandResult> {
         if let Err(error) = self.config.save(&T::default_path()).await {
-            error!("The configuration data cannot be saved to a file: {}", error);
+            tracing::error!("The configuration data cannot be saved to a file: {}", error);
         }
 
         None

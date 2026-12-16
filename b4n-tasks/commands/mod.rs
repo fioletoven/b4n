@@ -22,6 +22,7 @@ pub use self::rollback_deployment::RollbackDeploymentCommand;
 pub use self::run_plugin::{RunPluginCommand, RunPluginError, RunPluginOutput};
 pub use self::save_configuration::SaveConfigurationCommand;
 pub use self::save_content::SaveContentCommand;
+pub use self::scale_deployment::ScaleDeploymentCommand;
 pub use self::set_new_yaml::{SetNewResourceYamlCommand, SetNewResourceYamlError, SetNewResourceYamlOptions};
 pub use self::set_yaml::{SetResourceYamlAction, SetResourceYamlCommand, SetResourceYamlError, SetResourceYamlOptions};
 pub use self::transfer_file::{TransferFileCommand, TransferFileError, TransferFileResult};
@@ -43,6 +44,7 @@ mod rollback_deployment;
 mod run_plugin;
 mod save_configuration;
 mod save_content;
+mod scale_deployment;
 mod set_new_yaml;
 mod set_yaml;
 mod transfer_file;
@@ -70,6 +72,7 @@ pub enum Command {
     TransferFile(Box<TransferFileCommand>),
     CreateJob(Box<CreateJobCommand>),
     RollbackDeployment(Box<RollbackDeploymentCommand>),
+    ScaleDeployment(Box<ScaleDeploymentCommand>),
 }
 
 impl Command {

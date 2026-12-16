@@ -2,6 +2,10 @@
 
 ## WIP
 
+### Features
+
+- add scale deployment command palette action to deployments view
+
 ### Bug Fixes
 
 - filter resource consumers in the background to avoid slow `used by` lists
