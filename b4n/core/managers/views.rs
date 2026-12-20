@@ -474,6 +474,11 @@ impl ViewsManager {
                     },
                 );
             }
+
+            self.footer().show_info(
+                "All succeeded and failed pods scheduled for deletion",
+                DEFAULT_MESSAGE_DURATION,
+            );
         }
     }
 
