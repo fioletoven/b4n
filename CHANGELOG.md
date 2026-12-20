@@ -1,6 +1,6 @@
 # Change Log
 
-## WIP
+## 1.6.0 - 2026-12-20
 
 ### Features
 

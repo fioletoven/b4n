@@ -145,6 +145,7 @@ The resulting binary will be available at `./target/release/b4n`.
 | Roll back to the highlighted replica set   | `CTRL` + `l`          |                                                             |
 | Sanitize completed / failed pods           | `ALT` + `SHIFT` + `s` | Works in pods view; displays a confirmation dialog          |
 | Save YAML / logs to a file                 | `s`                   |                                                             |
+| Scale deployment                           | `CTRL` + `s`          |                                                             |
 | Select all resources                       | `CTRL` + `a`          | Then press `CTRL` + ` ` to deselect all                     |
 | Select resource                            | ` `                   | (`SPACE`)                                                   |
 | Show / hide formatted logs                 | `f`                   | Works only in logs view                                     |

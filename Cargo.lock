@@ -213,7 +213,7 @@ checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "b4n"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "ansi-to-tui",
  "anyhow",
@@ -244,7 +244,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-common"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "anyhow",
  "base16ct",
@@ -263,7 +263,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-config"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "anyhow",
  "b4n-common",
@@ -282,7 +282,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-kube"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "b4n-common",
  "base64 0.23.1",
@@ -301,7 +301,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-list"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "crossterm 0.29.0",
  "k8s-openapi",
@@ -309,7 +309,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-tasks"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "b4n-common",
  "b4n-config",
@@ -331,7 +331,7 @@ dependencies = [
 
 [[package]]
 name = "b4n-tui"
-version = "1.5.0"
+version = "1.6.0"
 dependencies = [
  "anyhow",
  "arboard",

@@ -260,50 +260,62 @@ pub fn build_resources_actions(app_data: &SharedAppData, table: &ResourcesTable)
     }
 
     if is_highlighted {
-        builder = add_resource_actions(builder, table, is_containers, is_read_only);
-
-        if !is_read_only && table.is_deployments() {
-            builder.add_action(
-                ActionItem::action("scale", "scale").with_description("sets replicas number"),
-                Some(KeyCommand::DeploymentScale),
-            );
-        }
-
-        if !is_read_only && table.is_replica_sets() {
-            builder.add_action(
-                ActionItem::action("rollback", "rollback")
-                    .with_description("restores owning deployment")
-                    .with_aliases(["undo", "restore"]),
-                Some(KeyCommand::ReplicaSetRollback),
-            );
-        }
-
-        if !is_read_only && table.is_cron_jobs() {
-            builder.add_action(
-                ActionItem::action("trigger", "create_job")
-                    .with_description("creates a Job from highlighted resource")
-                    .with_aliases(["run"]),
-                Some(KeyCommand::CronJobTrigger),
-            );
-        }
-
-        if !is_read_only && is_pods && table.is_resource_running() {
-            builder = add_ephemeral_container_actions(builder);
-            builder = add_file_transfer_actions(builder);
-        }
-
-        if is_containers || is_pods {
-            builder = add_container_actions(builder, is_pods, is_read_only);
-        }
-
-        if !is_read_only && table.is_nodes() {
-            builder = add_node_actions(builder, table.has_resource_tag(&ResourceTag::Unschedulable));
-        }
+        builder = add_highlighted_actions(builder, table, is_containers, is_pods, is_read_only);
     }
 
     builder
         .with_aliases(&app_data.borrow().config.aliases)
         .build(Some(&app_data.borrow().key_bindings), Some(&app_data.borrow().config.symbols))
+}
+
+fn add_highlighted_actions(
+    mut builder: ActionsListBuilder,
+    table: &ResourcesTable,
+    is_containers: bool,
+    is_pods: bool,
+    is_read_only: bool,
+) -> ActionsListBuilder {
+    builder = add_resource_actions(builder, table, is_containers, is_read_only);
+
+    if !is_read_only && table.is_deployments() {
+        builder.add_action(
+            ActionItem::action("scale", "scale").with_description("sets number of deployment replicas"),
+            Some(KeyCommand::DeploymentScale),
+        );
+    }
+
+    if !is_read_only && table.is_replica_sets() {
+        builder.add_action(
+            ActionItem::action("rollback", "rollback")
+                .with_description("restores owning deployment")
+                .with_aliases(["undo", "restore"]),
+            Some(KeyCommand::ReplicaSetRollback),
+        );
+    }
+
+    if !is_read_only && table.is_cron_jobs() {
+        builder.add_action(
+            ActionItem::action("trigger", "create_job")
+                .with_description("creates a Job from highlighted resource")
+                .with_aliases(["run"]),
+            Some(KeyCommand::CronJobTrigger),
+        );
+    }
+
+    if !is_read_only && is_pods && table.is_resource_running() {
+        builder = add_ephemeral_container_actions(builder);
+        builder = add_file_transfer_actions(builder);
+    }
+
+    if is_containers || is_pods {
+        builder = add_container_actions(builder, is_pods, is_read_only);
+    }
+
+    if !is_read_only && table.is_nodes() {
+        builder = add_node_actions(builder, table.has_resource_tag(&ResourceTag::Unschedulable));
+    }
+
+    builder
 }
 
 fn add_resource_actions(
