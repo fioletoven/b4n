@@ -279,7 +279,7 @@ fn add_highlighted_actions(
 
     if !is_read_only && table.is_deployments() {
         builder.add_action(
-            ActionItem::action("scale", "scale").with_description("sets replicas number"),
+            ActionItem::action("scale", "scale").with_description("sets number of deployment replicas"),
             Some(KeyCommand::DeploymentScale),
         );
     }
