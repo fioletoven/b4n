@@ -27,6 +27,12 @@ impl ActionsList {
             .unwrap_or_default()
     }
 
+    /// Returns width needed for the UI to properly display all actions from the list.
+    pub fn get_ui_width(&self, has_icons: bool, default_width: u16) -> u16 {
+        let padding = if has_icons { 6 } else { 4 };
+        u16::try_from(self.max_item_len()).unwrap_or(default_width).max(10) + padding
+    }
+
     /// Highlights element on list by index.
     pub fn highlight_item_by_index(&mut self, index: usize) -> bool {
         self.list.highlight_item_by_index(index)

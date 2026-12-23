@@ -205,10 +205,8 @@ impl YamlView {
     }
 
     fn show_mouse_menu(&mut self, x: u16, y: u16) {
-        let mut size = 22;
         let mut builder = ActionsListBuilder::default();
         if self.yaml.is_in_edit_mode() {
-            size = 17;
             builder = builder
                 .with_menu_action(ActionItem::menu(1, '󰆏', "copy", "copy_2"))
                 .with_menu_action(ActionItem::menu(2, '󰆐', "cut", "cut"))
@@ -236,8 +234,7 @@ impl YamlView {
             }
         }
 
-        self.command_palette = CommandPalette::new(Rc::clone(&self.app_data), builder.build(None, None), size)
-            .to_mouse_menu(self.app_data.has_nerd_font());
+        self.command_palette = CommandPalette::menu(Rc::clone(&self.app_data), builder.build(None, None), 16);
         self.command_palette.show_at((x.saturating_sub(3), y).into());
     }
 
