@@ -37,6 +37,27 @@ impl CommandPalette {
         }
     }
 
+    /// Creates new [`CommandPalette`] instance that will be used as mouse menu.
+    pub fn menu(app_data: SharedAppData, actions: ActionsList, default_width: u16) -> Self {
+        let has_icons = app_data.has_nerd_font();
+        let width = actions.get_ui_width(has_icons, default_width);
+
+        let mut step = Step::new(&app_data.borrow(), actions);
+        step.select.disable_filter(true);
+        step.select.set_colors(app_data.borrow().theme.colors.mouse_menu.clone());
+        for item in step.select.items.list.iter_mut() {
+            item.data.show_menu_icon(has_icons);
+        }
+
+        Self {
+            app_data,
+            steps: vec![step],
+            width,
+            is_mouse_menu: true,
+            ..Default::default()
+        }
+    }
+
     /// Adds header to the command palette.
     pub fn with_header(mut self, text: impl Into<String>) -> Self {
         self.header = Some(text.into());
@@ -102,21 +123,6 @@ impl CommandPalette {
         F: FnOnce(Vec<String>) -> ResponseEvent + 'static,
     {
         self.response = Some(Box::new(response));
-        self
-    }
-
-    /// Sets this command palette to behave as mouse menu.
-    pub fn to_mouse_menu(mut self, show_icons: bool) -> Self {
-        let index = self.steps.len().saturating_sub(1);
-        self.steps[index].select.disable_filter(true);
-        self.steps[index]
-            .select
-            .set_colors(self.app_data.borrow().theme.colors.mouse_menu.clone());
-        self.is_mouse_menu = true;
-        for item in self.steps[index].select.items.list.iter_mut() {
-            item.data.show_menu_icon(show_icons);
-        }
-
         self
     }
 

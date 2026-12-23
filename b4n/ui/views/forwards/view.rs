@@ -129,14 +129,13 @@ impl ForwardsView {
 
             if self.list.table.is_filtered() {
                 let icon = self.app_data.borrow().config.symbols.filter.raw;
-                builder.add_menu_action(ActionItem::menu(2, '', format!("stop ␝stale␝     {icon}"), "cleanup"));
+                builder.add_menu_action(ActionItem::menu(2, '', format!("stop ␝stale␝    {icon}"), "cleanup"));
             } else {
                 builder.add_menu_action(ActionItem::menu(2, '', "stop ␝stale␝", "cleanup"));
             }
         }
 
-        self.command_palette = CommandPalette::new(Rc::clone(&self.app_data), builder.build(None, None), 22)
-            .to_mouse_menu(self.app_data.has_nerd_font());
+        self.command_palette = CommandPalette::menu(Rc::clone(&self.app_data), builder.build(None, None), 16);
         self.command_palette.show_at((x.saturating_sub(3), y).into());
     }
 

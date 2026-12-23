@@ -229,11 +229,7 @@ impl ShellView {
             }
         }
 
-        let actions = builder.build(None, None);
-        let width = u16::try_from(actions.max_item_len() + 6).unwrap_or(26);
-
-        self.command_palette =
-            CommandPalette::new(Rc::clone(&self.app_data), actions, width).to_mouse_menu(self.app_data.has_nerd_font());
+        self.command_palette = CommandPalette::menu(Rc::clone(&self.app_data), builder.build(None, None), 20);
         self.command_palette.show_at((x.saturating_sub(3), y).into());
 
         ResponseEvent::Handled

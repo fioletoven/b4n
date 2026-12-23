@@ -1,5 +1,11 @@
 # Change Log
 
+## WIP
+
+### Bug Fixes
+
+- fix mouse menu width for non-nerdfont symbols
+
 ## 1.6.0 - 2026-12-20
 
 ### Features
