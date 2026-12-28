@@ -115,22 +115,6 @@ impl Column {
         }
     }
 
-    /// Creates new [`Column`] instance from custom resource column definition.
-    pub fn from(column: &CrdColumn) -> Self {
-        let min_len = column.name.chars().count().min(22);
-
-        Self {
-            name: Cow::Owned(column.name.to_uppercase()),
-            is_fixed: false,
-            to_right: column.field_type != "string" && column.field_type != "boolean",
-            is_sorted: false,
-            has_reversed_order: column.field_type == "date",
-            data_len: 10,
-            min_len,
-            max_len: 60,
-        }
-    }
-
     /// Sets reversed order for the column.
     pub fn with_reversed_order(mut self) -> Self {
         self.has_reversed_order = true;
@@ -179,6 +163,23 @@ impl Column {
             self.max_len + 1
         } else {
             self.max_len
+        }
+    }
+}
+
+impl From<&CrdColumn> for Column {
+    fn from(value: &CrdColumn) -> Self {
+        let min_len = value.name.chars().count().min(22);
+
+        Self {
+            name: Cow::Owned(value.name.to_uppercase()),
+            is_fixed: false,
+            to_right: value.field_type != "string" && value.field_type != "boolean",
+            is_sorted: false,
+            has_reversed_order: value.field_type == "date",
+            data_len: 10,
+            min_len,
+            max_len: 60,
         }
     }
 }

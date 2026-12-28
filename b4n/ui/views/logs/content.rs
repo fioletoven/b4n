@@ -246,7 +246,7 @@ impl Content for LogsContent {
 
     fn to_plain_text(&self, range: Option<Selection>) -> String {
         let range = range.map(|r| r.sorted());
-        let (start_y, end_y) = range.map_or_else(|| (0, self.lines.len()), |(s, e)| (s.y, e.y));
+        let (start_y, end_y) = range.map_or((0, self.lines.len()), |(s, e)| (s.y, e.y));
         let start_line = start_y.min(self.lines.len().saturating_sub(1));
         let end_line = end_y.min(self.lines.len().saturating_sub(1));
         let (start_x, end_x) = range.map_or_else(|| (0, self.line_size(end_line).saturating_sub(1)), |(s, e)| (s.x, e.x));

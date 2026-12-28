@@ -310,7 +310,7 @@ impl<T: Content> ContentViewer<T> {
     pub fn current_match(&self) -> Option<&MatchPosition> {
         let matches = self.search.matches.as_ref()?;
         let current = self.search.current.unwrap_or_default();
-        Some(&matches[current.saturating_sub(1)])
+        matches.get(current.saturating_sub(1))
     }
 
     /// Updates the current match index in the search results based on navigation direction.\
