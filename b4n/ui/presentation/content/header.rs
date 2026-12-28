@@ -172,7 +172,7 @@ impl ContentHeader {
             } else {
                 format!(" {} ", name.to_lowercase())
             };
-            path.append(&mut vec![
+            path.extend([
                 Span::styled(&icons.left_sep, Style::new().fg(colors.resource.bg).bg(colors.name.bg)),
                 Span::styled(name, &colors.name),
             ]);
@@ -185,7 +185,7 @@ impl ContentHeader {
             } else {
                 format!(" {descr} {} ", self.name_icon)
             };
-            path.append(&mut vec![
+            path.extend([
                 Span::styled(&icons.left_sep, Style::new().fg(end_bg_color).bg(colors.count.bg)),
                 Span::styled(descr, &colors.count),
                 Span::styled(&icons.left_sep, Style::new().fg(colors.count.bg).bg(bg)),

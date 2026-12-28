@@ -96,18 +96,13 @@ impl EditContext {
                 } else {
                     (self.process_key(key, content, selection, area), None)
                 };
-                if let Some(selection) = &restored_selection {
-                    let pos = get_cursor_pos_for_selection(content, selection.end, selection.is_end_after_start());
-                    self.update_cursor_position((Some(Some(pos.x)), Some(pos.y)), content, false);
-                } else {
-                    self.update_cursor_position(pos, content, false);
-                }
+                self.apply_edit_cursor(pos, restored_selection.as_ref(), content);
                 self.last_key_press = Instant::now();
                 return (ResponseEvent::Handled, restored_selection);
             },
             TuiEvent::Mouse(mouse) => {
                 if mouse.kind == MouseEventKind::LeftClick {
-                    let pos = self.process_mouse(*mouse, page_start, area);
+                    let pos = self.mouse_cursor_position(*mouse, page_start, area);
                     self.update_cursor_position(pos, content, true);
                 } else {
                     if let Some(selection) = selection {
@@ -119,12 +114,7 @@ impl EditContext {
             },
             TuiEvent::Command(command) => {
                 if let Some((pos, restored_selection)) = self.process_command(*command, content, selection) {
-                    if let Some(selection) = &restored_selection {
-                        let pos = get_cursor_pos_for_selection(content, selection.end, selection.is_end_after_start());
-                        self.update_cursor_position((Some(Some(pos.x)), Some(pos.y)), content, false);
-                    } else {
-                        self.update_cursor_position(pos, content, false);
-                    }
+                    self.apply_edit_cursor(pos, restored_selection.as_ref(), content);
                     return (ResponseEvent::Handled, restored_selection);
                 }
             },
@@ -239,14 +229,8 @@ impl EditContext {
             },
 
             // remove character
-            KeyCode::Backspace => {
-                if let Some(position) = content.remove_char(self.cursor, true) {
-                    x_changed = Some(Some(position.x));
-                    y_changed = Some(position.y);
-                }
-            },
-            KeyCode::Delete => {
-                if let Some(position) = content.remove_char(self.cursor, false) {
+            KeyCode::Backspace | KeyCode::Delete => {
+                if let Some(position) = content.remove_char(self.cursor, key == KeyCode::Backspace) {
                     x_changed = Some(Some(position.x));
                     y_changed = Some(position.y);
                 }
@@ -270,16 +254,10 @@ impl EditContext {
         (x_changed, y_changed)
     }
 
-    fn process_mouse(&mut self, mouse: MouseEvent, page_start: ContentPosition, area: Rect) -> NewCursorPosition {
-        if mouse.kind == MouseEventKind::LeftClick {
-            let x = page_start.x.saturating_add(mouse.column.saturating_sub(area.x).into());
-            let y = page_start.y.saturating_add(mouse.row.saturating_sub(area.y).into());
-            let x = if self.cursor.x == x { None } else { Some(Some(x)) };
-            let y = if self.cursor.y == y { None } else { Some(y) };
-            return (x, y);
-        }
-
-        (None, None)
+    fn mouse_cursor_position(&self, mouse: MouseEvent, page_start: ContentPosition, area: Rect) -> NewCursorPosition {
+        let x = page_start.x.saturating_add(mouse.column.saturating_sub(area.x).into());
+        let y = page_start.y.saturating_add(mouse.row.saturating_sub(area.y).into());
+        ((self.cursor.x != x).then_some(Some(x)), (self.cursor.y != y).then_some(y))
     }
 
     fn handle_lines_move<T: Content>(
@@ -325,6 +303,16 @@ impl EditContext {
         }
 
         Some((None, None))
+    }
+
+    fn apply_edit_cursor<T: Content>(&mut self, pos: NewCursorPosition, selection: Option<&Selection>, content: &mut T) {
+        let pos = if let Some(selection) = selection {
+            let cursor = get_cursor_pos_for_selection(content, selection.end, selection.is_end_after_start());
+            (Some(Some(cursor.x)), Some(cursor.y))
+        } else {
+            pos
+        };
+        self.update_cursor_position(pos, content, false);
     }
 
     fn update_cursor_position<T: Content>(&mut self, mut pos: NewCursorPosition, content: &mut T, is_mouse: bool) {

@@ -213,22 +213,9 @@ impl<T: Content> ContentViewer<T> {
 
     /// Scrolls content to the current search match.
     pub fn scroll_to_current_match(&mut self, offset: Option<Position>) {
-        if let Some(matches) = &self.search.matches {
-            let offset = offset.unwrap_or_default();
-            if let Some(current) = self.search.current {
-                let current_match = &matches[current.saturating_sub(1)];
-                self.scroll_to(
-                    current_match.y.saturating_add(offset.y.into()),
-                    current_match.x.saturating_add(offset.x.into()),
-                    current_match.length,
-                );
-            } else if !matches.is_empty() {
-                self.scroll_to(
-                    matches[0].y.saturating_add(offset.y.into()),
-                    matches[0].x.saturating_add(offset.x.into()),
-                    matches[0].length,
-                );
-            }
+        if let Some(current_match) = self.current_match() {
+            let position = current_match.adjust_by(offset.unwrap_or_default());
+            self.scroll_to(position.y, position.x, position.length);
         }
     }
 
@@ -282,11 +269,7 @@ impl<T: Content> ContentViewer<T> {
                 if is_pattern_changed || self.search.current.unwrap_or_default() > matches.len() {
                     self.search.current = None;
                 }
-                if matches.is_empty() {
-                    self.search.matches = Some(Vec::default());
-                } else {
-                    self.search.matches = Some(matches);
-                }
+                self.search.matches = Some(matches);
             }
 
             true
@@ -336,17 +319,8 @@ impl<T: Content> ContentViewer<T> {
             };
         }
 
-        if self.search.current.is_some() {
+        if self.search.current.is_some() || total == 1 {
             self.scroll_to_current_match(offset);
-        } else if total == 1
-            && let Some(matches) = self.search.matches.as_ref()
-        {
-            let offset = offset.unwrap_or_default();
-            self.scroll_to(
-                matches[0].y.saturating_add(offset.y.into()),
-                matches[0].x.saturating_add(offset.x.into()),
-                matches[0].length,
-            );
         }
     }
 
