@@ -130,12 +130,12 @@ impl EditContext {
         selection: Option<Selection>,
     ) -> Option<(NewCursorPosition, Option<Selection>)> {
         match command {
-            KeyCommand::EditUndo => {
-                let (pos, sel) = content.undo(selection)?;
-                Some(((Some(Some(pos.x)), Some(pos.y)), sel))
-            },
-            KeyCommand::EditRedo => {
-                let (pos, sel) = content.redo(selection)?;
+            KeyCommand::EditUndo | KeyCommand::EditRedo => {
+                let (pos, sel) = if command == KeyCommand::EditUndo {
+                    content.undo(selection)
+                } else {
+                    content.redo(selection)
+                }?;
                 Some(((Some(Some(pos.x)), Some(pos.y)), sel))
             },
             KeyCommand::EditCut => {
