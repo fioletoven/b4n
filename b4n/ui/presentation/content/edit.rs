@@ -87,12 +87,12 @@ impl EditContext {
                     let Some(result) = content.undo(selection) else {
                         return (ResponseEvent::NotHandled, None);
                     };
-                    ((Some(Some(result.0.x)), Some(result.0.y)), result.1)
+                    (CursorUpdate::at(result.0.x, result.0.y), result.1)
                 } else if self.app_data.has_key_binding(key, KeyCommand::EditRedo) {
                     let Some(result) = content.redo(selection) else {
                         return (ResponseEvent::NotHandled, None);
                     };
-                    ((Some(Some(result.0.x)), Some(result.0.y)), result.1)
+                    (CursorUpdate::at(result.0.x, result.0.y), result.1)
                 } else {
                     (self.process_key(key, content, selection, area), None)
                 };
@@ -128,7 +128,7 @@ impl EditContext {
         command: KeyCommand,
         content: &mut T,
         selection: Option<Selection>,
-    ) -> Option<(NewCursorPosition, Option<Selection>)> {
+    ) -> Option<(CursorUpdate, Option<Selection>)> {
         match command {
             KeyCommand::EditUndo | KeyCommand::EditRedo => {
                 let (pos, sel) = if command == KeyCommand::EditUndo {
@@ -136,17 +136,17 @@ impl EditContext {
                 } else {
                     content.redo(selection)
                 }?;
-                Some(((Some(Some(pos.x)), Some(pos.y)), sel))
+                Some((CursorUpdate::at(pos.x, pos.y), sel))
             },
             KeyCommand::EditCut => {
                 if let Some(selection) = selection {
                     let start = selection.sorted().0;
                     content.remove_text(selection.clone(), Some(selection));
-                    Some(((Some(Some(start.x)), Some(start.y)), None))
+                    Some((CursorUpdate::at(start.x, start.y), None))
                 } else {
                     let range = Selection::from_line_end(content.line_size(self.cursor.y), self.cursor.y);
                     content.remove_text(range, None);
-                    Some(((None, None), None))
+                    Some((CursorUpdate::default(), None))
                 }
             },
             _ => None,
@@ -159,19 +159,19 @@ impl EditContext {
         content: &mut T,
         selection: Option<Selection>,
         area: Rect,
-    ) -> NewCursorPosition {
+    ) -> CursorUpdate {
         if let Some(pos) = self.handle_lines_move(key, content, selection.as_ref()) {
             return pos;
         }
 
         if self.app_data.has_key_binding_ignore_shift(key, KeyCommand::EditWordLeft) {
             let new_x = content.word_start_left(self.cursor.x, self.cursor.y);
-            return (Some(Some(new_x)), None);
+            return CursorUpdate::column(new_x);
         }
 
         if self.app_data.has_key_binding_ignore_shift(key, KeyCommand::EditWordRight) {
             let new_x = content.word_start_right(self.cursor.x, self.cursor.y);
-            return (Some(Some(new_x)), None);
+            return CursorUpdate::column(new_x);
         }
 
         let is_cut = self.app_data.has_key_binding(key, KeyCommand::EditCut);
@@ -182,7 +182,7 @@ impl EditContext {
             content.remove_text(selection.clone(), Some(selection));
 
             if key.code == KeyCode::Backspace || key.code == KeyCode::Delete || is_cut {
-                return (Some(Some(start.x)), Some(start.y));
+                return CursorUpdate::at(start.x, start.y);
             }
 
             self.cursor = start;
@@ -192,72 +192,82 @@ impl EditContext {
         if is_cut || is_del_line {
             let range = Selection::from_line_end(content.line_size(self.cursor.y), self.cursor.y);
             content.remove_text(range, None);
-            return (None, None);
+            return CursorUpdate::default();
         }
 
         self.process_key_code(key.code, content, area)
     }
 
-    fn process_key_code<T: Content>(&mut self, key: KeyCode, content: &mut T, area: Rect) -> NewCursorPosition {
-        let mut x_changed = None;
-        let mut y_changed = None;
-
+    fn process_key_code<T: Content>(&mut self, key: KeyCode, content: &mut T, area: Rect) -> CursorUpdate {
         match key {
             // insert character
             KeyCode::Char(c) => {
                 content.insert_char(self.cursor, c);
-                x_changed = Some(Some(self.cursor.x + 1));
+                CursorUpdate::column(self.cursor.x + 1)
             },
             KeyCode::Tab => {
                 content.insert_char(self.cursor, ' ');
                 content.insert_char(self.cursor, ' ');
-                x_changed = Some(Some(self.cursor.x + 2));
+                CursorUpdate::column(self.cursor.x + 2)
             },
             KeyCode::Enter => {
                 content.insert_char(self.cursor, '\n');
-                y_changed = Some(self.cursor.y + 1);
-                if self.last_key_press.elapsed().as_millis() > 10
+                let row = self.cursor.y + 1;
+                let column = if self.last_key_press.elapsed().as_millis() > 10
                     && let Some(leading_spaces) = content.leading_spaces(self.cursor.y)
                 {
                     for i in 0..leading_spaces {
-                        content.insert_char(ContentPosition::new(i, self.cursor.y + 1), ' ');
+                        content.insert_char(ContentPosition::new(i, row), ' ');
                     }
-                    x_changed = Some(Some(leading_spaces));
+                    leading_spaces
                 } else {
-                    x_changed = Some(Some(0));
-                }
+                    0
+                };
+                CursorUpdate::at(column, row)
             },
 
             // remove character
             KeyCode::Backspace | KeyCode::Delete => {
                 if let Some(position) = content.remove_char(self.cursor, key == KeyCode::Backspace) {
-                    x_changed = Some(Some(position.x));
-                    y_changed = Some(position.y);
+                    CursorUpdate::at(position.x, position.y)
+                } else {
+                    CursorUpdate::default()
                 }
             },
 
             // navigate horizontal
-            KeyCode::Home => x_changed = Some(Some(0)),
-            KeyCode::Left => x_changed = Some(self.cursor.x.checked_sub(1)),
-            KeyCode::Right => x_changed = Some(Some(self.cursor.x + 1)),
-            KeyCode::End => x_changed = Some(Some(content.line_size(self.cursor.y))),
+            KeyCode::Home => CursorUpdate::column(0),
+            KeyCode::Left => match self.cursor.x.checked_sub(1) {
+                Some(column) => CursorUpdate::column(column),
+                None => CursorUpdate {
+                    column: ColumnUpdate::PreviousLineEnd,
+                    row: None,
+                },
+            },
+            KeyCode::Right => CursorUpdate::column(self.cursor.x + 1),
+            KeyCode::End => CursorUpdate::column(content.line_size(self.cursor.y)),
 
             // navigate vertical
-            KeyCode::PageUp => y_changed = Some(self.cursor.y.saturating_sub(area.height.into())),
-            KeyCode::Up => y_changed = Some(self.cursor.y.saturating_sub(1)),
-            KeyCode::Down => y_changed = Some(self.cursor.y + 1),
-            KeyCode::PageDown => y_changed = Some(self.cursor.y.saturating_add(area.height.into())),
+            KeyCode::PageUp => CursorUpdate::row(self.cursor.y.saturating_sub(area.height.into())),
+            KeyCode::Up => CursorUpdate::row(self.cursor.y.saturating_sub(1)),
+            KeyCode::Down => CursorUpdate::row(self.cursor.y + 1),
+            KeyCode::PageDown => CursorUpdate::row(self.cursor.y.saturating_add(area.height.into())),
 
-            _ => (),
+            _ => CursorUpdate::default(),
         }
-
-        (x_changed, y_changed)
     }
 
-    fn mouse_cursor_position(&self, mouse: MouseEvent, page_start: ContentPosition, area: Rect) -> NewCursorPosition {
+    fn mouse_cursor_position(&self, mouse: MouseEvent, page_start: ContentPosition, area: Rect) -> CursorUpdate {
         let x = page_start.x.saturating_add(mouse.column.saturating_sub(area.x).into());
         let y = page_start.y.saturating_add(mouse.row.saturating_sub(area.y).into());
-        ((self.cursor.x != x).then_some(Some(x)), (self.cursor.y != y).then_some(y))
+        CursorUpdate {
+            column: if self.cursor.x == x {
+                ColumnUpdate::Keep
+            } else {
+                ColumnUpdate::Set(x)
+            },
+            row: (self.cursor.y != y).then_some(y),
+        }
     }
 
     fn handle_lines_move<T: Content>(
@@ -265,7 +275,7 @@ impl EditContext {
         key: &KeyCombination,
         content: &mut T,
         selection: Option<&Selection>,
-    ) -> Option<NewCursorPosition> {
+    ) -> Option<CursorUpdate> {
         let move_up = self.app_data.has_key_binding(key, KeyCommand::EditMoveUp);
         let move_down = self.app_data.has_key_binding(key, KeyCommand::EditMoveDown);
 
@@ -286,63 +296,66 @@ impl EditContext {
 
             if move_up && sorted.0.y > 0 {
                 content.move_line(sorted.0.y - 1, line_count, Some(selection.clone()));
-                return Some((Some(Some(cursor.x)), Some(cursor.y.saturating_sub(1))));
+                return Some(CursorUpdate::at(cursor.x, cursor.y.saturating_sub(1)));
             } else if move_down && sorted.1.y + 1 < content.len() {
                 content.move_line(sorted.1.y + 1, -line_count, Some(selection.clone()));
                 if cursor.y + 1 < content.len() {
-                    return Some((Some(Some(cursor.x)), Some(cursor.y + 1)));
+                    return Some(CursorUpdate::at(cursor.x, cursor.y + 1));
                 }
-                return Some((Some(Some(content.line_size(cursor.y))), Some(cursor.y)));
+                return Some(CursorUpdate::at(content.line_size(cursor.y), cursor.y));
             }
         } else if move_up && self.cursor.y > 0 {
             content.swap_lines(self.cursor.y - 1, self.cursor.y, None);
-            return Some((Some(Some(self.cursor.x)), Some(self.cursor.y.saturating_sub(1))));
+            return Some(CursorUpdate::at(self.cursor.x, self.cursor.y.saturating_sub(1)));
         } else if move_down && self.cursor.y + 1 < content.len() {
             content.swap_lines(self.cursor.y, self.cursor.y + 1, None);
-            return Some((Some(Some(self.cursor.x)), Some(self.cursor.y + 1)));
+            return Some(CursorUpdate::at(self.cursor.x, self.cursor.y + 1));
         }
 
-        Some((None, None))
+        Some(CursorUpdate::default())
     }
 
-    fn apply_edit_cursor<T: Content>(&mut self, pos: NewCursorPosition, selection: Option<&Selection>, content: &mut T) {
+    fn apply_edit_cursor<T: Content>(&mut self, pos: CursorUpdate, selection: Option<&Selection>, content: &mut T) {
         let pos = if let Some(selection) = selection {
             let cursor = get_cursor_pos_for_selection(content, selection.end, selection.is_end_after_start());
-            (Some(Some(cursor.x)), Some(cursor.y))
+            CursorUpdate::at(cursor.x, cursor.y)
         } else {
             pos
         };
         self.update_cursor_position(pos, content, false);
     }
 
-    fn update_cursor_position<T: Content>(&mut self, mut pos: NewCursorPosition, content: &mut T, is_mouse: bool) {
-        if let Some(new_x) = pos.0 {
-            if let Some(x) = new_x {
-                let pos_y = pos.1.unwrap_or(self.cursor.y);
-                let line_size = content.line_size(pos_y);
-                if !is_mouse && x > line_size && pos_y.saturating_add(1) < content.len() {
+    fn update_cursor_position<T: Content>(&mut self, mut pos: CursorUpdate, content: &mut T, is_mouse: bool) {
+        match pos.column {
+            ColumnUpdate::Keep => (),
+            ColumnUpdate::Set(x) => {
+                let row = pos.row.unwrap_or(self.cursor.y);
+                let line_size = content.line_size(row);
+                let next_row = row.saturating_add(1);
+                if !is_mouse && x > line_size && next_row < content.len() {
                     self.cursor.x = 0;
-                    self.cursor.y = pos_y.saturating_add(1);
-                    pos.1 = None; // if we changed cursor.y here, we do not want to overwrite it later
+                    pos.row = Some(next_row);
                 } else {
                     self.cursor.x = x;
                 }
-            } else if let Some(y) = self.cursor.y.checked_sub(1) {
-                self.cursor.y = y;
-                self.cursor.x = content.line_size(y);
-            }
+            },
+            ColumnUpdate::PreviousLineEnd => {
+                if let Some(y) = self.cursor.y.checked_sub(1) {
+                    self.cursor.y = y;
+                    self.cursor.x = content.line_size(y);
+                }
+            },
         }
 
-        if let Some(new_y) = pos.1 {
+        if let Some(new_y) = pos.row {
             self.cursor.y = new_y;
         }
 
-        // we can set `x` to the last set value only if this is move on `y` axe, so if:
-        // pos.0 was not changed, and pos.1 was changed, and it is not a mouse event
-        let use_last_x = pos.0.is_none() && pos.1.is_some() && !is_mouse;
+        let keeps_column = matches!(pos.column, ColumnUpdate::Keep);
+        let use_last_x = keeps_column && pos.row.is_some() && !is_mouse;
         self.constraint_cursor_position(use_last_x, content);
 
-        if pos.0.is_some() {
+        if !keeps_column {
             self.last_set_x = self.cursor.x;
         }
     }
@@ -386,8 +399,6 @@ fn get_cursor_pos_for_selection<T: Content>(content: &T, end: ContentPosition, e
     }
 }
 
-type NewCursorPosition = (Option<Option<usize>>, Option<usize>);
-
 /// Widget that draws cursor on the content.
 pub struct ContentEditWidget<'a> {
     pub context: &'a EditContext,
@@ -422,6 +433,49 @@ impl Widget for ContentEditWidget<'_> {
                     cell.fg = self.context.cursor_color.fg;
                 }
             }
+        }
+    }
+}
+
+enum ColumnUpdate {
+    Keep,
+    Set(usize),
+    PreviousLineEnd,
+}
+
+struct CursorUpdate {
+    column: ColumnUpdate,
+    row: Option<usize>,
+}
+
+impl Default for CursorUpdate {
+    fn default() -> Self {
+        Self {
+            column: ColumnUpdate::Keep,
+            row: None,
+        }
+    }
+}
+
+impl CursorUpdate {
+    fn at(column: usize, row: usize) -> Self {
+        Self {
+            column: ColumnUpdate::Set(column),
+            row: Some(row),
+        }
+    }
+
+    fn column(column: usize) -> Self {
+        Self {
+            column: ColumnUpdate::Set(column),
+            row: None,
+        }
+    }
+
+    fn row(row: usize) -> Self {
+        Self {
+            column: ColumnUpdate::Keep,
+            row: Some(row),
         }
     }
 }
