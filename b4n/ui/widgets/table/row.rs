@@ -42,10 +42,7 @@ impl Row for BasicRow {
         match column {
             0 => Cow::Borrowed(self.group()),
             1 => Cow::Borrowed(self.name()),
-            idx => self
-                .cells
-                .get(idx.saturating_sub(2))
-                .map_or_else(|| Cow::Borrowed("n/a"), Cell::text),
+            idx => self.cells.get(idx.saturating_sub(2)).map_or(Cow::Borrowed("n/a"), Cell::text),
         }
     }
 
