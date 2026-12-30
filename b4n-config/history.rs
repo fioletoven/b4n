@@ -153,6 +153,11 @@ impl History {
         self.remove_history_item_from(context, item, |c| &mut c.filter_history)
     }
 
+    /// Assigns (or clears, with `None`) a key for an item in `filter_history`.
+    pub fn set_filter_history_key(&mut self, context: &str, item: &str, key: Option<char>) -> bool {
+        self.set_history_key(context, item, key, |c| &mut c.filter_history)
+    }
+
     /// Gets `search_history` from the specified `context` of the current kubeconfig.
     pub fn search_history(&self, context: &str) -> &[HistoryItem] {
         self.get_history(context, |c| &c.search_history)
@@ -168,6 +173,11 @@ impl History {
         self.remove_history_item_from(context, item, |c| &mut c.search_history)
     }
 
+    /// Assigns (or clears, with `None`) a key for an item in `search_history`.
+    pub fn set_search_history_key(&mut self, context: &str, item: &str, key: Option<char>) -> bool {
+        self.set_history_key(context, item, key, |c| &mut c.search_history)
+    }
+
     /// Gets `namespace_history` from the specified `context` of the current kubeconfig.
     pub fn namespace_history(&self, context: &str) -> &[HistoryItem] {
         self.get_history(context, |c| &c.namespace_history)
@@ -181,6 +191,11 @@ impl History {
     /// Removes an item from `namespace_history` in the specified `context` of the current kubeconfig.
     pub fn remove_namespace_history_item(&mut self, context: &str, item: &str) -> Option<HistoryItem> {
         self.remove_history_item_from(context, item, |c| &mut c.namespace_history)
+    }
+
+    /// Assigns (or clears, with `None`) a key for an item in `namespace_history`.
+    pub fn set_namespace_history_key(&mut self, context: &str, item: &str, key: Option<char>) -> bool {
+        self.set_history_key(context, item, key, |c| &mut c.namespace_history)
     }
 
     fn config_key(&self) -> &str {
@@ -236,6 +251,33 @@ impl History {
         let index = list.iter().position(|i| i.value == item)?;
         Some(list.remove(index))
     }
+
+    fn set_history_key(
+        &mut self,
+        context: &str,
+        item: &str,
+        key: Option<char>,
+        field: fn(&mut ContextInfo) -> &mut Vec<HistoryItem>,
+    ) -> bool {
+        if key.is_some_and(|k| !k.is_ascii_digit()) {
+            return false;
+        }
+
+        let Some(ctx) = self.context_mut(context) else { return false };
+        let list = field(ctx);
+        let Some(index) = list.iter().position(|i| i.value == item) else {
+            return false;
+        };
+
+        if key.is_some() {
+            for other in list.iter_mut().filter(|i| i.key == key) {
+                other.key = None;
+            }
+        }
+
+        list[index].key = key;
+        true
+    }
 }
 
 impl Persistable<History> for History {
@@ -273,16 +315,26 @@ impl Persistable<History> for History {
 pub struct HistoryItem {
     pub value: String,
     pub creation_time: SystemTime,
+    key: Option<char>,
+}
+
+impl HistoryItem {
+    /// Returns the shortcut key assigned to this item.
+    pub fn key(&self) -> Option<char> {
+        self.key
+    }
 }
 
 impl fmt::Display for HistoryItem {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(
-            f,
-            "{}::{}",
-            self.value,
-            self.creation_time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
-        )
+        let timestamp = self.creation_time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        write!(f, "{}::{}", self.value, timestamp)?;
+
+        if let Some(key) = self.key {
+            write!(f, "::@{key}")?;
+        }
+
+        Ok(())
     }
 }
 
@@ -304,12 +356,20 @@ impl<'de> Deserialize<'de> for HistoryItem {
             }
 
             fn visit_str<E: de::Error>(self, s: &str) -> Result<Self::Value, E> {
-                let parsed = s
+                let (rest, key) = s
+                    .rsplit_once("::@")
+                    .and_then(|(rest, key)| Some((rest, Some(parse_key(key)?))))
+                    .unwrap_or((s, None));
+
+                let parsed = rest
                     .rsplit_once("::")
                     .and_then(|(value, timestamp)| Some((value, timestamp.parse::<u64>().ok()?)));
 
                 let Some((value, timestamp)) = parsed else {
-                    return Ok(HistoryItem::from(s));
+                    return Ok(HistoryItem {
+                        key,
+                        ..HistoryItem::from(rest)
+                    });
                 };
 
                 let creation_time = UNIX_EPOCH
@@ -319,6 +379,7 @@ impl<'de> Deserialize<'de> for HistoryItem {
                 Ok(HistoryItem {
                     value: value.to_owned(),
                     creation_time,
+                    key,
                 })
             }
         }
@@ -332,27 +393,40 @@ impl From<&str> for HistoryItem {
         Self {
             value: value.to_owned(),
             creation_time: SystemTime::now(),
+            key: None,
         }
     }
 }
 
-fn add_history_item(list: &mut Vec<HistoryItem>, item: HistoryItem, max_list_size: usize) {
+fn add_history_item(list: &mut Vec<HistoryItem>, mut item: HistoryItem, max_list_size: usize) {
     if item.value.is_empty() {
         return;
     }
 
     match list.iter_mut().find(|i| i.value == item.value) {
-        Some(existing) => *existing = item,
+        Some(existing) => {
+            item.key = existing.key;
+            *existing = item;
+        },
         None => list.push(item),
     }
 
-    while list.len() > max_list_size {
+    while list.iter().filter(|i| i.key.is_none()).count() > max_list_size {
         let oldest = list
             .iter()
             .enumerate()
+            .filter(|(_, i)| i.key.is_none())
             .min_by_key(|(_, i)| i.creation_time)
             .map(|(index, _)| index);
         let Some(index) = oldest else { break };
         list.remove(index);
+    }
+}
+
+fn parse_key(s: &str) -> Option<char> {
+    let mut chars = s.chars();
+    match (chars.next(), chars.next()) {
+        (Some(c), None) if c.is_ascii_digit() => Some(c),
+        _ => None,
     }
 }
