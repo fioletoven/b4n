@@ -1,12 +1,11 @@
-use anyhow::Result;
 use b4n_common::calculate_hash;
 use serde::de::{self, Visitor};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::collections::HashMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
-use std::time::{SystemTime, UNIX_EPOCH};
-use tokio::fs::File;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use tokio::fs::{self, File};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::runtime::Handle;
 
@@ -64,16 +63,14 @@ impl KubeConfig {
     }
 }
 
-static EMPTY_LIST: Vec<HistoryItem> = Vec::new();
-
 /// Application history.
 #[derive(Serialize, Deserialize, Default, Clone)]
 pub struct History {
     pub ignore_missing_resources: bool,
     pub kubeconfigs: HashMap<String, KubeConfig>,
-    #[serde(skip_serializing)]
+    #[serde(skip)]
     current_kubeconfig: Option<String>,
-    #[serde(skip_serializing)]
+    #[serde(skip)]
     current_hash: Option<String>,
 }
 
@@ -99,20 +96,12 @@ impl History {
 
     /// Returns a kind stored in the history under a specific context name.
     pub fn get_kind(&self, context: &str) -> Option<&str> {
-        if let Some(index) = self.context_index(context) {
-            Some(&self.kubeconfigs[self.config_key()].contexts[index].kind)
-        } else {
-            None
-        }
+        self.context(context).map(|c| c.kind.as_str())
     }
 
     /// Returns a namespace stored in the history under a specific context name.
     pub fn get_namespace(&self, context: &str) -> Option<&str> {
-        if let Some(index) = self.context_index(context) {
-            Some(&self.kubeconfigs[self.config_key()].contexts[index].namespace)
-        } else {
-            None
-        }
+        self.context(context).map(|c| c.namespace.as_str())
     }
 
     /// Gets the currently used kubeconfig path.
@@ -122,18 +111,13 @@ impl History {
 
     /// Sets the currently used kubeconfig path.
     pub fn set_kubeconfig_path(&mut self, path: Option<String>) {
-        if let Some(path) = path {
-            self.current_hash = Some(calculate_hash(&path, 8));
-            self.current_kubeconfig = Some(path);
-        } else {
-            self.current_hash = None;
-            self.current_kubeconfig = None;
-        }
+        self.current_hash = path.as_ref().map(|p| calculate_hash(p, 8));
+        self.current_kubeconfig = path;
     }
 
     /// Returns currently selected context name.
     pub fn current_context(&self) -> Option<&str> {
-        self.current_config().and_then(|c| c.current_context.as_deref())
+        self.current_config()?.current_context.as_deref()
     }
 
     /// Creates or updates (if exists) context data.
@@ -200,16 +184,7 @@ impl History {
     }
 
     fn config_key(&self) -> &str {
-        match &self.current_hash {
-            Some(hash) => hash,
-            None => "default",
-        }
-    }
-
-    fn context_index(&self, context: &str) -> Option<usize> {
-        self.kubeconfigs
-            .get(self.config_key())
-            .and_then(|c| c.contexts.iter().position(|c| c.name == context))
+        self.current_hash.as_deref().unwrap_or("default")
     }
 
     fn current_config(&self) -> Option<&KubeConfig> {
@@ -217,21 +192,21 @@ impl History {
     }
 
     fn current_config_mut(&mut self) -> Option<&mut KubeConfig> {
-        let current_key = match &self.current_hash {
-            Some(hash) => hash,
-            None => "default",
-        };
+        self.kubeconfigs.get_mut(self.current_hash.as_deref().unwrap_or("default"))
+    }
 
-        self.kubeconfigs.get_mut(current_key)
+    fn context(&self, name: &str) -> Option<&ContextInfo> {
+        self.current_config()?.contexts.iter().find(|c| c.name == name)
+    }
+
+    fn context_mut(&mut self, name: &str) -> Option<&mut ContextInfo> {
+        self.current_config_mut()?.contexts.iter_mut().find(|c| c.name == name)
     }
 
     fn get_history<'a>(&'a self, context: &str, field: fn(&'a ContextInfo) -> &'a Vec<HistoryItem>) -> &'a [HistoryItem] {
-        if let Some(config) = self.current_config()
-            && let Some(ctx) = config.contexts.iter().find(|c| c.name == context)
-        {
-            field(ctx)
-        } else {
-            &EMPTY_LIST
+        match self.context(context) {
+            Some(ctx) => field(ctx),
+            None => &[],
         }
     }
 
@@ -242,9 +217,7 @@ impl History {
         max_list_size: usize,
         field: fn(&mut ContextInfo) -> &mut Vec<HistoryItem>,
     ) {
-        if let Some(config) = self.current_config_mut()
-            && let Some(ctx) = config.contexts.iter_mut().find(|c| c.name == context)
-        {
+        if let Some(ctx) = self.context_mut(context) {
             add_history_item(field(ctx), item, max_list_size);
         }
     }
@@ -255,15 +228,13 @@ impl History {
         item: &str,
         field: fn(&mut ContextInfo) -> &mut Vec<HistoryItem>,
     ) -> Option<HistoryItem> {
-        if !item.is_empty()
-            && let Some(config) = self.current_config_mut()
-            && let Some(ctx) = config.contexts.iter_mut().find(|c| c.name == context)
-            && let Some(idx) = field(ctx).iter().position(|i| i.value == item)
-        {
-            Some(field(ctx).remove(idx))
-        } else {
-            None
+        if item.is_empty() {
+            return None;
         }
+
+        let list = field(self.context_mut(context)?);
+        let index = list.iter().position(|i| i.value == item)?;
+        Some(list.remove(index))
     }
 }
 
@@ -284,10 +255,14 @@ impl Persistable<History> for History {
 
     async fn save(&self, path: &Path) -> Result<(), ConfigError> {
         let history_str = serde_saphyr::to_string(self)?;
+        let temp_path = path.with_extension(format!("{}.tmp", std::process::id()));
 
-        let mut file = File::create(path).await?;
+        let mut file = File::create(&temp_path).await?;
         file.write_all(history_str.as_bytes()).await?;
-        file.flush().await?;
+        file.sync_all().await?;
+        drop(file);
+
+        fs::rename(&temp_path, path).await?;
 
         Ok(())
     }
@@ -313,7 +288,7 @@ impl fmt::Display for HistoryItem {
 
 impl Serialize for HistoryItem {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(&self.to_string())
+        serializer.collect_str(self)
     }
 }
 
@@ -329,15 +304,22 @@ impl<'de> Deserialize<'de> for HistoryItem {
             }
 
             fn visit_str<E: de::Error>(self, s: &str) -> Result<Self::Value, E> {
-                let (value, creation_time) = match s.rsplit_once("::") {
-                    Some((value, timestamp_str)) => {
-                        let timestamp: u64 = timestamp_str.parse().map_err(|_| de::Error::custom("invalid timestamp"))?;
-                        (value.to_string(), UNIX_EPOCH + std::time::Duration::from_secs(timestamp))
-                    },
-                    None => (s.to_string(), SystemTime::now()),
+                let parsed = s
+                    .rsplit_once("::")
+                    .and_then(|(value, timestamp)| Some((value, timestamp.parse::<u64>().ok()?)));
+
+                let Some((value, timestamp)) = parsed else {
+                    return Ok(HistoryItem::from(s));
                 };
 
-                Ok(HistoryItem { value, creation_time })
+                let creation_time = UNIX_EPOCH
+                    .checked_add(Duration::from_secs(timestamp))
+                    .ok_or_else(|| E::custom("timestamp out of range"))?;
+
+                Ok(HistoryItem {
+                    value: value.to_owned(),
+                    creation_time,
+                })
             }
         }
 
@@ -359,20 +341,18 @@ fn add_history_item(list: &mut Vec<HistoryItem>, item: HistoryItem, max_list_siz
         return;
     }
 
-    if let Some(idx) = list.iter().position(|i| i.value == item.value) {
-        list[idx] = item;
-    } else {
-        list.push(item);
+    match list.iter_mut().find(|i| i.value == item.value) {
+        Some(existing) => *existing = item,
+        None => list.push(item),
+    }
 
-        if list.len() > max_list_size {
-            let index = list
-                .iter()
-                .enumerate()
-                .min_by_key(|(_, i)| i.creation_time)
-                .map(|(index, _)| index);
-            if let Some(index) = index {
-                list.remove(index);
-            }
-        }
+    while list.len() > max_list_size {
+        let oldest = list
+            .iter()
+            .enumerate()
+            .min_by_key(|(_, i)| i.creation_time)
+            .map(|(index, _)| index);
+        let Some(index) = oldest else { break };
+        list.remove(index);
     }
 }
