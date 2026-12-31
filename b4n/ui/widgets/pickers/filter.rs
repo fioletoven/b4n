@@ -124,6 +124,11 @@ impl PickerBehaviour for FilterBehaviour {
             .is_some()
     }
 
+    fn assign_key(&self, item: &str, key: Option<char>) -> bool {
+        let context = self.app_data.borrow().current.context.clone();
+        self.app_data.borrow_mut().history.set_filter_history_key(&context, item, key)
+    }
+
     fn validate(&mut self, value: &str) -> Option<usize> {
         if self.last_validated == value {
             return self.last_error;
