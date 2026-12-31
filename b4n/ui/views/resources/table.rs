@@ -330,6 +330,13 @@ impl ResourcesTable {
         Self::set_filter_internal(&mut self.header, &mut self.list, value);
     }
 
+    /// Replaces filter to the specified value.\
+    /// Pending refresh actions are cleared, the same as for any other key processed by the table.
+    pub fn replace_filter(&mut self, value: &str) {
+        self.next_refresh.clear();
+        self.set_filter(value);
+    }
+
     /// Updates resources list with a new data from [`ObserverResult`].
     pub fn update_resources_list(&mut self, result: ObserverResult<ResourceItem>) {
         let is_init = matches!(result, ObserverResult::Init(_));
