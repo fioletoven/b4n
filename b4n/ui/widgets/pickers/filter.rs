@@ -40,6 +40,13 @@ impl Filter {
         ResponseEvent::Handled
     }
 
+    /// Removes the current filter, including a pinned one. Pinning itself stays enabled.
+    pub fn clear_filter(&mut self) {
+        self.behaviour_mut().modified_filter = None;
+        self.set_value(String::new());
+        self.update_pinned_filter();
+    }
+
     /// If current filter is pinned, updates it.
     pub fn update_pinned_filter(&mut self) {
         if self.behaviour().app_data.borrow().is_pinned {
@@ -57,6 +64,28 @@ impl Filter {
         !self.behaviour().app_data.borrow().is_pinned
             && self.behaviour().app_data.has_binding(event, KeyCommand::FilterReset)
             && !self.value().is_empty()
+    }
+
+    /// Replaces the current filter with the one assigned to `key`.
+    pub fn apply_assigned_key_filter(&mut self, key: char) -> bool {
+        let value = {
+            let data = self.behaviour().app_data.borrow();
+            data.history
+                .filter_history(&data.current.context)
+                .iter()
+                .find(|i| i.key() == Some(key))
+                .map(|i| i.value.clone())
+        };
+
+        let Some(value) = value.filter(|v| validate(v).is_ok()) else {
+            return false;
+        };
+
+        self.behaviour_mut().modified_filter = None;
+        self.set_value(value);
+        self.update_pinned_filter();
+
+        true
     }
 }
 
@@ -122,6 +151,11 @@ impl PickerBehaviour for FilterBehaviour {
             .history
             .remove_filter_history_item(&context, item)
             .is_some()
+    }
+
+    fn assign_key(&self, item: &str, key: Option<char>) -> bool {
+        let context = self.app_data.borrow().current.context.clone();
+        self.app_data.borrow_mut().history.set_filter_history_key(&context, item, key)
     }
 
     fn validate(&mut self, value: &str) -> Option<usize> {

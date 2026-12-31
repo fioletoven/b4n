@@ -45,6 +45,11 @@ pub trait PickerBehaviour {
     /// Removes an item from the configuration history.
     fn remove_item(&self, item: &str) -> bool;
 
+    /// Assigns a key for an item in the configuration history.
+    fn assign_key(&self, _item: &str, _key: Option<char>) -> bool {
+        false
+    }
+
     /// Gets value indicating whether highlighted item can be removed.
     fn can_remove(&self, item: Option<&PatternItem>) -> bool {
         item.is_some()
@@ -273,6 +278,16 @@ impl<B: PickerBehaviour> Picker<B> {
         }
     }
 
+    fn assign_key(&mut self, key: Option<char>) {
+        if let Some(item) = self.patterns.items.get_highlighted()
+            && !item.is_fixed()
+            && self.behaviour.assign_key(item.value(), key)
+        {
+            self.patterns.items.assign_key(key);
+            self.save_history_file();
+        }
+    }
+
     fn complete_with_selected_item(&mut self) {
         if let Some(pattern) = self.patterns.items.get_highlighted_item_name().map(String::from) {
             self.patterns.set_value(pattern);
@@ -364,6 +379,11 @@ impl<B: PickerBehaviour> Responsive for Picker<B> {
             return self.process_enter_key();
         }
 
+        if let Some(key) = key_assignment(event) {
+            self.assign_key(key);
+            return ResponseEvent::Handled;
+        }
+
         let result = self.behaviour.pre_process_event(event, &mut self.patterns, &self.app_data);
         if result != ResponseEvent::NotHandled {
             return result;
@@ -381,5 +401,18 @@ impl<B: PickerBehaviour> Responsive for Picker<B> {
         }
 
         ResponseEvent::Handled
+    }
+}
+
+fn key_assignment(event: &TuiEvent) -> Option<Option<char>> {
+    let TuiEvent::Key(key) = event else { return None };
+    if key.modifiers != KeyModifiers::ALT {
+        return None;
+    }
+
+    match key.code.as_char()? {
+        '-' => Some(None),
+        c if c.is_ascii_digit() => Some(Some(c)),
+        _ => None,
     }
 }

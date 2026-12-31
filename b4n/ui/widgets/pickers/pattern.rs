@@ -3,6 +3,9 @@ use b4n_config::HistoryItem;
 use b4n_list::{BasicFilterContext, Filterable, Row};
 use std::borrow::Cow;
 
+const ICON_WIDTH: usize = 2;
+const KEY_WIDTH: usize = 2;
+
 /// Filter pattern item.
 #[derive(Default)]
 pub struct PatternItem {
@@ -10,6 +13,7 @@ pub struct PatternItem {
     lowercase_value: String,
     sort_value: Option<String>,
     icon: Option<char>,
+    key: Option<char>,
     is_fixed: bool,
 }
 
@@ -45,32 +49,51 @@ impl PatternItem {
         self.icon = icon;
     }
 
+    /// Returns the shortcut key assigned to this item.
+    pub fn key(&self) -> Option<char> {
+        self.key
+    }
+
+    /// Sets new shortcut key.
+    pub fn set_key(&mut self, key: Option<char>) {
+        self.key = key;
+    }
+
     /// Sets sort value.
     pub fn set_sort_value(&mut self, sort_value: Option<String>) {
         self.sort_value = sort_value;
     }
 
     fn get_text_width(&self, width: usize) -> usize {
-        self.icon.as_ref().map_or(width, |_| width.saturating_sub(2))
+        let icon_width = self.icon.map_or(0, |_| ICON_WIDTH);
+        let key_width = self.key.map_or(0, |_| KEY_WIDTH);
+
+        width.saturating_sub(icon_width + key_width)
     }
 
     fn get_value_width(&self) -> usize {
         self.value.chars().filter(|c| *c != '␝').count()
     }
 
-    fn add_icon(&self, text: &mut String) {
+    fn add_suffix(&self, text: &mut String) {
         if let Some(icon) = self.icon {
             text.push(' ');
             text.push(icon);
+        }
+
+        if let Some(key) = self.key {
+            text.push(' ');
+            text.push(key);
         }
     }
 }
 
 impl From<&HistoryItem> for PatternItem {
-    fn from(value: &HistoryItem) -> Self {
+    fn from(item: &HistoryItem) -> Self {
         PatternItem {
-            value: value.value.clone(),
-            lowercase_value: value.value.to_ascii_lowercase(),
+            value: item.value.clone(),
+            lowercase_value: item.value.to_ascii_lowercase(),
+            key: item.key(),
             ..Default::default()
         }
     }
@@ -96,26 +119,17 @@ impl Row for PatternItem {
     }
 
     fn get_name(&self, width: usize) -> String {
-        let text_width = self.get_text_width(width);
-        let value_width = self.get_value_width();
-        let padding_len = text_width.saturating_sub(value_width);
-
-        let mut text = String::with_capacity(text_width + 2);
-        text.push_str(truncate(&self.value, text_width));
-        text.extend(std::iter::repeat_n(' ', padding_len));
-        self.add_icon(&mut text);
-
-        text
+        self.get_name_with_description(width, "")
     }
 
     fn get_name_with_description(&self, width: usize, description: &str) -> String {
         let text_width = self.get_text_width(width);
-        let value_width = self.get_value_width();
-        let padding_len = text_width.saturating_sub(value_width);
+        let padding_len = text_width.saturating_sub(self.get_value_width());
         let description = truncate(description, padding_len.saturating_sub(1));
 
-        let mut text = String::with_capacity(text_width + 2);
+        let mut text = String::with_capacity(width);
         text.push_str(truncate(&self.value, text_width));
+
         if description.is_empty() {
             text.extend(std::iter::repeat_n(' ', padding_len));
         } else {
@@ -126,7 +140,7 @@ impl Row for PatternItem {
             text.push('␝');
         }
 
-        self.add_icon(&mut text);
+        self.add_suffix(&mut text);
 
         text
     }

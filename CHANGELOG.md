@@ -2,9 +2,14 @@
 
 ## WIP
 
+### Features
+
+- filter shortcuts: press `Alt+0` - `Alt+9` in the filter window to assign a number; press `0` - `9` in the resources view to apply the filter
+
 ### Bug Fixes
 
 - fix mouse menu width for non-nerdfont symbols
+- history file is now saved atomically
 
 ## 1.6.0 - 2026-12-20
 

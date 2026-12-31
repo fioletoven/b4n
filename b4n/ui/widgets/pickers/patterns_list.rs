@@ -22,20 +22,55 @@ impl PatternsList {
         Self { list, description }
     }
 
-    /// Adds pattern to the list or updates if it already exists.
-    pub fn add_or_update(&mut self, pattern: PatternItem) {
+    /// Adds pattern to the list or updates if it already exists.\
+    /// Updated pattern keeps its key.
+    pub fn add_or_update(&mut self, mut pattern: PatternItem) {
         if pattern.value().is_empty() {
             return;
         }
 
-        let position = self.list.full_iter().position(|i| i.data.value() == pattern.value());
-        if let Some(idx) = position {
+        let existing = self
+            .list
+            .full_iter()
+            .enumerate()
+            .find(|(_, i)| i.data.value() == pattern.value())
+            .map(|(idx, i)| (idx, i.data.key()));
+
+        if let Some((idx, key)) = existing {
+            pattern.set_key(key);
             self.list.full_replace(idx, Item::new(pattern));
         } else {
+            pattern.set_key(None);
             self.list.push(Item::new(pattern));
         }
 
         self.list.sort(1, false);
+    }
+
+    /// Assigns `key` to the highlighted item and takes it away from its previous owner.\
+    /// `None` clears the key of the highlighted item.
+    pub fn assign_key(&mut self, key: Option<char>) -> Option<String> {
+        if key.is_some_and(|k| !k.is_ascii_digit()) {
+            return None;
+        }
+
+        let highlighted = self.get_highlighted().filter(|i| !i.is_fixed())?;
+        let value = highlighted.value().to_owned();
+
+        for item in self.list.full_iter_mut() {
+            if item.data.value() == value {
+                item.data.set_key(key);
+            } else if key.is_some() && item.data.key() == key {
+                item.data.set_key(None);
+            }
+        }
+
+        Some(value)
+    }
+
+    /// Returns item with the specified key, even if it is currently filtered out.
+    pub fn get_by_key(&self, key: char) -> Option<&PatternItem> {
+        self.list.full_iter().map(|i| &i.data).find(|i| i.key() == Some(key))
     }
 
     /// Returns highlighted item.

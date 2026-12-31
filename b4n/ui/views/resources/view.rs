@@ -5,6 +5,7 @@ use b4n_list::Row;
 use b4n_tui::table::{Table, ViewType};
 use b4n_tui::widgets::{ActionsList, ActionsListBuilder, Dialog};
 use b4n_tui::{MouseEventKind, ResponseEvent, Responsive, ScopeData, ToSelectData, TuiEvent};
+use crossterm::event::KeyModifiers;
 use delegate::delegate;
 use kube::{config::NamedContext, discovery::Scope};
 use ratatui::layout::Position;
@@ -826,6 +827,22 @@ impl ResourcesView {
 
         None
     }
+
+    fn process_filter_shortcut(&mut self, event: &TuiEvent) -> bool {
+        let TuiEvent::Key(key) = event else { return false };
+        if key.modifiers != KeyModifiers::NONE {
+            return false;
+        }
+
+        match key.code.as_char() {
+            Some('-') if !self.filter.value().is_empty() || self.table.is_filtered() => self.filter.clear_filter(),
+            Some(digit) if digit.is_ascii_digit() && self.filter.apply_assigned_key_filter(digit) => {},
+            _ => return false,
+        }
+
+        self.table.replace_filter(self.filter.value());
+        true
+    }
 }
 
 impl View for ResourcesView {
@@ -969,6 +986,10 @@ impl View for ResourcesView {
                 self.ask_scale_deployment(event.position());
                 return ResponseEvent::Handled;
             }
+        }
+
+        if self.process_filter_shortcut(event) {
+            return ResponseEvent::Handled;
         }
 
         let result = self.table.process_event(event);
